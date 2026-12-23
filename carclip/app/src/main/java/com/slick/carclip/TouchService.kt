@@ -3,6 +3,7 @@ package com.slick.carclip
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.accessibilityservice.GestureDescription.StrokeDescription
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Path
@@ -11,6 +12,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import androidx.car.app.connection.CarConnection
+import androidx.core.content.edit
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,6 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
  * Repeats touches made on the car screen on the phone while it is mirrored. Android offers
  * this only to accessibility services, which the user turns on in Settings. It asks for no
  * events and no window content, so it cannot read the screen.
+ *
+ * Android keeps this service running, which also makes it the place to notice that the phone
+ * was plugged into the car and offer to mirror.
  */
 class TouchService : AccessibilityService() {
     private var stroke: StrokeDescription? = null
@@ -26,18 +34,34 @@ class TouchService : AccessibilityService() {
     private var lastTime = 0L
     private var screenHold: View? = null
 
+    private var connection: LiveData<Int>? = null
+    private var connected: Boolean? = null
+    private val connectionObserver = Observer<Int>(::onCarConnection)
+
     override fun onServiceConnected() {
         _current.value = this
+        connection = CarConnection(this).type.also { it.observeForever(connectionObserver) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         _current.value = null
+        connection?.removeObserver(connectionObserver)
+        connection = null
         return super.onUnbind(intent)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
+
+    /** The first report only says how things are now; asking is for the moment of plugging in. */
+    fun onCarConnection(type: Int) {
+        val now = type == CarConnection.CONNECTION_TYPE_PROJECTION
+        if (now && connected == false && mirrorOnConnect(this)) {
+            startActivity(MainActivity.startMirrorIntent(this))
+        }
+        connected = now
+    }
 
     /**
      * Passes on one touch event, in phone pixels, as it happens. Each move continues the
@@ -92,5 +116,16 @@ class TouchService : AccessibilityService() {
         /** The connected service, or null while the user has not turned it on. */
         private val _current = MutableStateFlow<TouchService?>(null)
         val current: StateFlow<TouchService?> = _current
+
+        private const val KEY_MIRROR_ON_CONNECT = "mirror_on_connect"
+
+        private fun settings(context: Context) =
+            context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+        fun mirrorOnConnect(context: Context): Boolean =
+            settings(context).getBoolean(KEY_MIRROR_ON_CONNECT, true)
+
+        fun setMirrorOnConnect(context: Context, on: Boolean) =
+            settings(context).edit { putBoolean(KEY_MIRROR_ON_CONNECT, on) }
     }
 }

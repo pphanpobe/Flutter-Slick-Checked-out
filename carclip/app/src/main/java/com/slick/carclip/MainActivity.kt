@@ -1,6 +1,7 @@
 package com.slick.carclip
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 /** Phone UI: connection status, mirroring, sending clips or searches, and the setup steps. */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private var mirrorRequested = false
 
     private val screenCapture = registerForActivityResult(StartActivityForResult()) { result ->
         val consent = result.data
@@ -54,6 +56,8 @@ class MainActivity : AppCompatActivity() {
         binding.mirrorToggle.setOnClickListener {
             if (MirrorService.current.value == null) startMirror() else MirrorService.stop(this)
         }
+        binding.mirrorOnConnect.isChecked = TouchService.mirrorOnConnect(this)
+        binding.mirrorOnConnect.setOnCheckedChangeListener { _, on -> TouchService.setMirrorOnConnect(this, on) }
         binding.touchEnable.setOnClickListener { startFirst(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         binding.send.setOnClickListener { sendInput() }
         binding.input.setOnEditorActionListener { _, action, _ ->
@@ -88,7 +92,10 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch {
-                    TouchService.current.collect { binding.touchSetup.isVisible = it == null }
+                    TouchService.current.collect { touch ->
+                        binding.touchSetup.isVisible = touch == null
+                        binding.mirrorOnConnect.isVisible = touch != null
+                    }
                 }
             }
         }
@@ -96,16 +103,21 @@ class MainActivity : AppCompatActivity() {
         showStatus(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
         CarConnection(this).type.observe(this, ::showStatus)
 
-        if (savedInstanceState == null) startMirrorIfAsked(intent)
+        if (savedInstanceState == null) mirrorRequested = intent.getBooleanExtra(EXTRA_START_MIRROR, false)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        startMirrorIfAsked(intent)
+        mirrorRequested = intent.getBooleanExtra(EXTRA_START_MIRROR, false)
     }
 
-    private fun startMirrorIfAsked(intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_START_MIRROR, false)) startMirror()
+    /** A request that arrives on a locked phone waits here until the phone is unlocked. */
+    override fun onResume() {
+        super.onResume()
+        if (mirrorRequested) {
+            mirrorRequested = false
+            startMirror()
+        }
     }
 
     /** Shows Android's own consent dialog; nothing is captured until the user accepts it. */
@@ -180,8 +192,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        /** Set when the car screen asks to start mirroring; the consent dialog must be on the phone. */
-        const val EXTRA_START_MIRROR = "start_mirror"
+        private const val EXTRA_START_MIRROR = "start_mirror"
+
+        /** Asks to mirror. Android shows its consent dialog on the phone, so this opens there. */
+        fun startMirrorIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_START_MIRROR, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         private const val ANDROID_AUTO = "com.google.android.projection.gearhead"
         private const val YOUTUBE = "com.google.android.youtube"

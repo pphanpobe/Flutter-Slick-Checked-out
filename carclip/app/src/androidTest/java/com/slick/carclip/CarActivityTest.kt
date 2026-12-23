@@ -21,6 +21,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.car.app.connection.CarConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -110,6 +111,19 @@ class CarActivityTest {
 
         onMain { car.finish() }
         await("phone back in portrait") { phoneSize().let { it.x < it.y } }
+    }
+
+    @Test
+    fun startsMirroringWhenPluggedIn() {
+        enableTouchService()
+        shell("appops set ${context.packageName} PROJECT_MEDIA allow")
+
+        onMain {
+            val service = TouchService.current.value!!
+            service.onCarConnection(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
+            service.onCarConnection(CarConnection.CONNECTION_TYPE_PROJECTION)
+        }
+        await("mirror service") { MirrorService.current.value != null }
     }
 
     /**

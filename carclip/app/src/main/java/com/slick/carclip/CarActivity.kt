@@ -2,7 +2,6 @@ package com.slick.carclip
 
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Point
@@ -157,9 +156,7 @@ class CarActivity : AppCompatActivity() {
         binding.startMirror.setOnClickListener {
             binding.startHint.setText(R.string.car_start_confirm)
             startActivity(
-                Intent(this, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_START_MIRROR, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                MainActivity.startMirrorIntent(this),
                 ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle(),
             )
         }

@@ -61,6 +61,16 @@
             android:layout_marginTop="8dp"
             android:text="@string/action_mirror_start" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/mirror_on_connect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/mirror_on_connect"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/touch_setup"
             android:layout_width="match_parent"

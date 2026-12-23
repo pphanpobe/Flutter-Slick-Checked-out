@@ -15,10 +15,11 @@
     <string name="mirror_notification">กำลัง mirror หน้าจอมือถือขึ้นจอรถ</string>
     <string name="action_mirror_start">เริ่ม mirror</string>
     <string name="action_mirror_stop">หยุด mirror</string>
-    <string name="touch_setup">ถ้าอยากแตะเลือกคลิปจากจอรถ ให้เปิด “CarClip แตะจากจอรถ” ในการตั้งค่า การช่วยเหลือพิเศษ ทำครั้งเดียว ถ้าขึ้นว่าการตั้งค่าถูกจำกัด ให้เปิดข้อมูลแอป CarClip แตะ ⋮ แล้วเลือก “อนุญาตการตั้งค่าที่จำกัด”</string>
+    <string name="mirror_on_connect">เสียบสายกับรถแล้วถามให้ mirror ทันที</string>
+    <string name="touch_setup">ถ้าอยากแตะเลือกคลิปจากจอรถ และให้ถาม mirror เองเมื่อเสียบสาย ให้เปิด “CarClip แตะจากจอรถ” ในการตั้งค่า การช่วยเหลือพิเศษ ทำครั้งเดียว ถ้าขึ้นว่าการตั้งค่าถูกจำกัด ให้เปิดข้อมูลแอป CarClip แตะ ⋮ แล้วเลือก “อนุญาตการตั้งค่าที่จำกัด”</string>
     <string name="action_touch_enable">เปิดการแตะจากจอรถ</string>
     <string name="touch_service_label">CarClip แตะจากจอรถ</string>
-    <string name="touch_service_description">ส่งการแตะบนจอรถมาที่มือถือระหว่าง mirror และหมุนมือถือเป็นแนวนอนให้พอดีจอรถ บริการนี้ไม่อ่านข้อมูลบนหน้าจอ</string>
+    <string name="touch_service_description">ส่งการแตะบนจอรถมาที่มือถือระหว่าง mirror หมุนมือถือเป็นแนวนอนให้พอดีจอรถ และถามให้ mirror เมื่อเสียบสาย บริการนี้ไม่อ่านข้อมูลบนหน้าจอ</string>
 
     <string name="web_title">หรือเปิดเว็บ YouTube บนจอรถ</string>
     <string name="input_hint">ค้นหา หรือวางลิงก์ YouTube</string>
