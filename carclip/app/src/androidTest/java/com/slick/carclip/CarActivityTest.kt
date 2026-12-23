@@ -49,6 +49,10 @@ class CarActivityTest {
     fun unplug() {
         MirrorService.stop(context)
         shell("settings delete global overlay_display_devices")
+        // CarActivity is a single instance, so one left open would swallow the next launch.
+        await("closed activities") {
+            onMain { openActivities().onEach { it.finish() }.isEmpty() }
+        }
     }
 
     /** Android Auto hides the car screen when the car moves; the clip must not keep playing. */
@@ -61,8 +65,6 @@ class CarActivityTest {
 
         shell("input keyevent KEYCODE_HOME")
         await("paused clip") { isPaused(web) == "true" }
-
-        onMain { activity.finish() }
     }
 
     @Test
@@ -84,16 +86,18 @@ class CarActivityTest {
         val mirror = car.findViewById<SurfaceView>(R.id.mirror)
         await("phone in landscape") { phoneSize().let { it.x > it.y } }
 
-        // Mirroring opened YouTube on the phone; cover it with a picture the test knows.
-        context.startActivity(launch(MainActivity::class.java))
-        await("phone activity") { onMain { resumedMainActivity() != null } }
-        val probe = onMain {
-            val activity = resumedMainActivity()!!
-            Probe(activity).also { activity.addContentView(it, ViewGroup.LayoutParams(MATCH, MATCH)) }
-        }
-
-        // Low on the screen, clear of the window that draws the simulated display.
+        // Mirroring opens YouTube and turns the phone, which recreates MainActivity, so keep
+        // covering the phone with a known picture until that picture shows up on the car.
+        // The points are low on the screen, clear of the window that draws the car display.
+        lateinit var probe: Probe
         await("mirrored picture") {
+            onMain {
+                val activity = resumedMainActivity()
+                if (activity == null) context.startActivity(launch(MainActivity::class.java))
+                else probe = activity.findViewById(PROBE_ID) ?: Probe(activity).also {
+                    activity.addContentView(it, ViewGroup.LayoutParams(MATCH, MATCH))
+                }
+            }
             val left = pixel(mirror, 0.4f, 0.85f)
             val right = pixel(mirror, 0.9f, 0.85f)
             Color.red(left) > 180 && Color.blue(left) < 80 && Color.blue(right) > 180 && Color.red(right) < 80
@@ -121,6 +125,10 @@ class CarActivityTest {
     private class Probe(context: Context) : View(context) {
         val touches = CopyOnWriteArrayList<Touch>()
 
+        init {
+            id = PROBE_ID
+        }
+
         override fun onDraw(canvas: Canvas) {
             canvas.drawColor(Color.RED)
             canvas.clipRect(width / 2, 0, width, height)
@@ -135,6 +143,9 @@ class CarActivityTest {
 
     private fun launch(activity: Class<out Activity>) =
         Intent(context, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun openActivities() = Stage.entries.filter { it != Stage.DESTROYED }
+        .flatMap { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it) }
 
     private fun resumedMainActivity() = ActivityLifecycleMonitorRegistry.getInstance()
         .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull()
@@ -217,6 +228,7 @@ class CarActivityTest {
 
     private companion object {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        const val PROBE_ID = 1
 
         /** A generated video, so the test does not depend on YouTube being reachable. */
         const val PLAYING_VIDEO = """
