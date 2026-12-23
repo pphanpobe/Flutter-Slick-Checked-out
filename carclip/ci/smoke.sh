@@ -33,7 +33,7 @@ sleep 25
 adb exec-out screencap -p > "$out/3-car-shared-clip.png"
 adb shell dumpsys activity activities | tr -d '\r' > "$out/activities.txt"
 awk -v want="Display #$display " 'index($0, "Display #") { on = index($0, want) } on' "$out/activities.txt" \
-  | grep -q "ResumedActivity.*$pkg/.CarActivity"
+  | grep "ResumedActivity.*$pkg/.CarActivity"
 
 adb shell settings delete global overlay_display_devices
 adb shell am start -W -n $pkg/.MainActivity
