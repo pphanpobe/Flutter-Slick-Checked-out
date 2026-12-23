@@ -9,6 +9,16 @@ apk=$1 test_apk=$2 out=$3
 pkg=com.slick.carclip
 mkdir -p "$out"
 
+report() {
+  status=$?
+  adb logcat -d > "$out/logcat.txt" || true
+  if [ $status -ne 0 ]; then
+    echo "=== Failed. Related system log:"
+    grep -E "$pkg|AccessibilityManager|MediaProjection|AndroidRuntime" "$out/logcat.txt" | tail -200 || true
+  fi
+}
+trap report EXIT
+
 adb install -r "$apk"
 adb install -r "$test_apk"
 adb shell cmd package query-activities --brief -a android.intent.action.MAIN \

@@ -70,10 +70,8 @@ class CarActivityTest {
     @Test
     fun mirrorsThePhoneAndPassesTouchesBack() {
         // Stands in for the user turning on the touch service and accepting screen capture.
-        shell("settings put secure enabled_accessibility_services ${context.packageName}/${TouchService::class.java.name}")
-        shell("settings put secure accessibility_enabled 1")
+        enableTouchService()
         shell("appops set ${context.packageName} PROJECT_MEDIA allow")
-        await("touch service") { TouchService.current.value != null }
 
         val main = instrumentation.startActivitySync(launch(MainActivity::class.java))
         onMain { main.findViewById<View>(R.id.mirror_toggle).performClick() }
@@ -112,6 +110,24 @@ class CarActivityTest {
 
         onMain { car.finish() }
         await("phone back in portrait") { phoneSize().let { it.x < it.y } }
+    }
+
+    /**
+     * Starting a test force-stops the app, and Android then turns its accessibility services
+     * off, possibly just after this turned them on. So try again until the service connects.
+     */
+    private fun enableTouchService() {
+        val service = "${context.packageName}/${TouchService::class.java.name}"
+        var nextTry = 0L
+        await("touch service") {
+            if (TouchService.current.value == null && SystemClock.uptimeMillis() >= nextTry) {
+                shell("settings delete secure enabled_accessibility_services")
+                shell("settings put secure enabled_accessibility_services $service")
+                shell("settings put secure accessibility_enabled 1")
+                nextTry = SystemClock.uptimeMillis() + 6_000
+            }
+            TouchService.current.value != null
+        }
     }
 
     private data class Touch(val action: Int, val x: Float, val y: Float)
