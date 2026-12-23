@@ -30,13 +30,15 @@ jobs:
       # Also checks the wrapper jar against Gradle's published checksums.
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests, lint and APK
-        run: ./gradlew testReleaseUnitTest lintRelease assembleRelease --console=plain --stacktrace < /dev/null
-      - name: Collect APK
-        run: cp app/build/outputs/apk/release/app-release.apk carclip.apk
+        run: ./gradlew testReleaseUnitTest lintRelease assembleRelease assembleReleaseAndroidTest --console=plain --stacktrace < /dev/null
+      - name: Collect APKs
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk carclip.apk
+          cp app/build/outputs/apk/androidTest/release/app-release-androidTest.apk carclip-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: carclip-apk
-          path: carclip/carclip.apk
+          path: carclip/*.apk
           if-no-files-found: error
 
   smoke:
@@ -61,7 +63,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: ./carclip/ci/smoke.sh carclip.apk smoke
+          script: ./carclip/ci/smoke.sh carclip.apk carclip-test.apk smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:

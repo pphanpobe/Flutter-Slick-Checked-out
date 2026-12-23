@@ -13,7 +13,11 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.$versionCode"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // Device tests run against the APK that is actually published.
+    testBuildType = "release"
 
     buildTypes {
         release {
@@ -47,4 +51,6 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.coil)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

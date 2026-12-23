@@ -1,8 +1,10 @@
 package com.slick.carclip
 
 import android.annotation.SuppressLint
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.view.Display
 import android.view.View
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -12,6 +14,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,9 +35,11 @@ import kotlinx.coroutines.launch
 class CarActivity : AppCompatActivity() {
     private lateinit var binding: ActivityCarBinding
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var onCarDisplay = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onCarDisplay = isOnCarDisplay()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityCarBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -65,6 +70,14 @@ class CarActivity : AppCompatActivity() {
         }
     }
 
+    /** Unplugging removes the car display, and Android moves this activity onto the phone. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val wasOnCarDisplay = onCarDisplay
+        onCarDisplay = isOnCarDisplay()
+        if (wasOnCarDisplay && !onCarDisplay) finish()
+    }
+
     override fun onStart() {
         super.onStart()
         binding.web.onResume()
@@ -88,6 +101,9 @@ class CarActivity : AppCompatActivity() {
         binding.web.destroy()
         super.onDestroy()
     }
+
+    private fun isOnCarDisplay() =
+        ContextCompat.getDisplayOrDefault(this).displayId != Display.DEFAULT_DISPLAY
 
     private fun open(url: String) {
         exitFullscreen()
