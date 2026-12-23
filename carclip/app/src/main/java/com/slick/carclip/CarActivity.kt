@@ -1,10 +1,18 @@
 package com.slick.carclip
 
 import android.annotation.SuppressLint
+import android.app.ActivityOptions
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Point
+import android.hardware.display.DisplayManager
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.Display
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.SurfaceHolder
 import android.view.View
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -24,22 +32,24 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.snackbar.Snackbar
 import com.slick.carclip.databinding.ActivityCarBinding
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * The car screen. Android Auto starts this activity on the head unit's display and stops it
- * when the car is driven; [onStop] then pauses playback so no video or sound carries on.
+ * The car screen: either the mirrored phone or the YouTube site. Android Auto starts this
+ * activity on the head unit's display and stops it when the car is driven; [onStop] then
+ * pauses playback so no video or sound carries on.
  */
 class CarActivity : AppCompatActivity() {
     private lateinit var binding: ActivityCarBinding
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var onCarDisplay = false
+    private var mirrorFit: MirrorFit? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        onCarDisplay = isOnCarDisplay()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityCarBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -55,17 +65,14 @@ class CarActivity : AppCompatActivity() {
 
         setUpWebView()
         setUpControls()
-
-        if (ClipStore.pendingUrl.value == null) {
-            binding.web.loadUrl(savedInstanceState?.getString(STATE_URL) ?: YouTubeLinks.HOME)
-        }
+        setUpMirror()
+        updateDisplay()
+        savedInstanceState?.getString(STATE_URL)?.let(::open)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ClipStore.pendingUrl.filterNotNull().collect { url ->
-                    open(url)
-                    ClipStore.consumePending()
-                }
+                combine(MirrorService.current, TouchService.current, ClipStore.pendingUrl, ::Triple)
+                    .collect { (mirror, touch, pendingUrl) -> render(mirror, touch, pendingUrl) }
             }
         }
     }
@@ -74,8 +81,11 @@ class CarActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         val wasOnCarDisplay = onCarDisplay
-        onCarDisplay = isOnCarDisplay()
-        if (wasOnCarDisplay && !onCarDisplay) finish()
+        updateDisplay()
+        if (wasOnCarDisplay && !onCarDisplay) {
+            MirrorService.stop(this)
+            finish()
+        }
     }
 
     override fun onStart() {
@@ -86,7 +96,9 @@ class CarActivity : AppCompatActivity() {
 
     override fun onStop() {
         ClipStore.carScreenOpen.value = false
-        binding.web.evaluateJavascript("document.querySelectorAll('video').forEach(v => v.pause())", null)
+        TouchService.current.value?.releaseScreen()
+        if (binding.mirror.isVisible) pausePhonePlayback()
+        pauseWeb()
         binding.web.onPause()
         super.onStop()
     }
@@ -102,11 +114,91 @@ class CarActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun isOnCarDisplay() =
-        ContextCompat.getDisplayOrDefault(this).displayId != Display.DEFAULT_DISPLAY
+    /** Opened on the phone as a preview there is nothing to mirror: it would show itself. */
+    private fun updateDisplay() {
+        onCarDisplay = ContextCompat.getDisplayOrDefault(this).displayId != Display.DEFAULT_DISPLAY
+        binding.startMirror.isEnabled = onCarDisplay
+    }
+
+    private fun render(mirror: MirrorService?, touch: TouchService?, pendingUrl: String?) {
+        val mirroring = mirror != null && onCarDisplay
+        binding.mirror.isVisible = mirroring
+        if (mirroring) {
+            pauseWeb()
+            touch?.holdScreen(landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        } else {
+            touch?.releaseScreen()
+            if (pendingUrl != null) {
+                open(pendingUrl)
+                ClipStore.consumePending()
+            }
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setUpMirror() {
+        binding.mirror.holder.addCallback(
+            object : SurfaceHolder.Callback {
+                override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                    MirrorService.current.value?.show(holder.surface, width, height)
+                }
+
+                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    MirrorService.current.value?.hide()
+                }
+            },
+        )
+        binding.mirror.setOnTouchListener { view, event ->
+            forwardTouch(view, event)
+            true
+        }
+        binding.startMirror.setOnClickListener {
+            binding.startHint.setText(R.string.car_start_confirm)
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_START_MIRROR, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle(),
+            )
+        }
+        binding.startWeb.setOnClickListener { open(YouTubeLinks.HOME) }
+    }
+
+    private fun forwardTouch(view: View, event: MotionEvent) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val phone = phoneSize()
+            mirrorFit = MirrorFit(view.width, view.height, phone.x, phone.y).takeIf { it.contains(event.x, event.y) }
+            if (TouchService.current.value == null) {
+                Snackbar.make(binding.root, R.string.car_touch_disabled, Snackbar.LENGTH_LONG).show()
+            }
+        }
+        val fit = mirrorFit ?: return
+        TouchService.current.value
+            ?.touch(event.actionMasked, fit.phoneX(event.x), fit.phoneY(event.y), event.eventTime)
+    }
+
+    /** Size of the phone screen as it is turned now. */
+    private fun phoneSize() = Point().also {
+        @Suppress("DEPRECATION")
+        getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it)
+    }
+
+    /** The mirrored app plays on the phone itself, so hiding the picture would not stop it. */
+    private fun pausePhonePlayback() {
+        val audio = getSystemService(AudioManager::class.java)
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
+    }
+
+    private fun pauseWeb() {
+        binding.web.evaluateJavascript("document.querySelectorAll('video').forEach(v => v.pause())", null)
+    }
 
     private fun open(url: String) {
         exitFullscreen()
+        binding.startPanel.isVisible = false
         binding.clipsPanel.isVisible = false
         binding.web.loadUrl(url)
     }
@@ -131,6 +223,7 @@ class CarActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this) {
             when {
+                binding.mirror.isVisible -> finish()
                 fullscreenCallback != null -> exitFullscreen()
                 binding.clipsPanel.isVisible -> binding.clipsPanel.isVisible = false
                 binding.web.canGoBack() -> binding.web.goBack()

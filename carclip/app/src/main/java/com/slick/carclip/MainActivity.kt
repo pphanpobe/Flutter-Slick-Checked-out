@@ -2,12 +2,15 @@ package com.slick.carclip
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.EditorInfo
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AppCompatActivity
 import androidx.car.app.connection.CarConnection
 import androidx.core.view.ViewCompat
@@ -21,9 +24,17 @@ import com.google.android.material.snackbar.Snackbar
 import com.slick.carclip.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 
-/** Phone UI: connection status, sending clips or searches to the car, and the setup steps. */
+/** Phone UI: connection status, mirroring, sending clips or searches, and the setup steps. */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+
+    private val screenCapture = registerForActivityResult(StartActivityForResult()) { result ->
+        val consent = result.data
+        if (result.resultCode == RESULT_OK && consent != null) {
+            MirrorService.start(this, consent)
+            openYouTube()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -40,6 +51,10 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
+        binding.mirrorToggle.setOnClickListener {
+            if (MirrorService.current.value == null) startMirror() else MirrorService.stop(this)
+        }
+        binding.touchEnable.setOnClickListener { startFirst(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         binding.send.setOnClickListener { sendInput() }
         binding.input.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) sendInput()
@@ -59,15 +74,54 @@ class MainActivity : AppCompatActivity() {
         binding.clips.adapter = adapter
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ClipStore.clips.collect { clips ->
-                    adapter.submitList(clips)
-                    binding.clipsEmpty.isVisible = clips.isEmpty()
+                launch {
+                    ClipStore.clips.collect { clips ->
+                        adapter.submitList(clips)
+                        binding.clipsEmpty.isVisible = clips.isEmpty()
+                    }
+                }
+                launch {
+                    MirrorService.current.collect { mirror ->
+                        binding.mirrorToggle.setText(
+                            if (mirror == null) R.string.action_mirror_start else R.string.action_mirror_stop,
+                        )
+                    }
+                }
+                launch {
+                    TouchService.current.collect { binding.touchSetup.isVisible = it == null }
                 }
             }
         }
 
         showStatus(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
         CarConnection(this).type.observe(this, ::showStatus)
+
+        if (savedInstanceState == null) startMirrorIfAsked(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        startMirrorIfAsked(intent)
+    }
+
+    private fun startMirrorIfAsked(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_START_MIRROR, false)) startMirror()
+    }
+
+    /** Shows Android's own consent dialog; nothing is captured until the user accepts it. */
+    private fun startMirror() {
+        if (MirrorService.current.value != null) {
+            openYouTube()
+            return
+        }
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        screenCapture.launch(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            } else {
+                manager.createScreenCaptureIntent()
+            },
+        )
     }
 
     private fun showStatus(connection: Int) {
@@ -103,8 +157,10 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
-    private fun openYouTube() =
-        startFirst(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/")))
+    private fun openYouTube() = startFirst(
+        packageManager.getLaunchIntentForPackage(YOUTUBE),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/")),
+    )
 
     private fun openAndroidAutoSettings() = startFirst(
         Intent("com.google.android.projection.gearhead.SETTINGS").setPackage(ANDROID_AUTO),
@@ -112,8 +168,8 @@ class MainActivity : AppCompatActivity() {
         Intent(Settings.ACTION_SETTINGS),
     )
 
-    private fun startFirst(vararg intents: Intent) {
-        for (intent in intents) {
+    private fun startFirst(vararg intents: Intent?) {
+        for (intent in intents.filterNotNull()) {
             try {
                 startActivity(intent)
                 return
@@ -123,7 +179,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val ANDROID_AUTO = "com.google.android.projection.gearhead"
+    companion object {
+        /** Set when the car screen asks to start mirroring; the consent dialog must be on the phone. */
+        const val EXTRA_START_MIRROR = "start_mirror"
+
+        private const val ANDROID_AUTO = "com.google.android.projection.gearhead"
+        private const val YOUTUBE = "com.google.android.youtube"
     }
 }

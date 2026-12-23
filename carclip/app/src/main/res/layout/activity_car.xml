@@ -91,6 +91,52 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/start_panel"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?android:attr/colorBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/car_start_title"
+                    android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                    android:textColor="?attr/colorOnBackground" />
+
+                <Button
+                    android:id="@+id/start_mirror"
+                    android:layout_width="360dp"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/car_start_mirror"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <Button
+                    android:id="@+id/start_web"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="360dp"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/car_start_web"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <TextView
+                    android:id="@+id/start_hint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/car_start_hint"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/clips_panel"
                 android:layout_width="400dp"
                 android:layout_height="match_parent"
@@ -137,5 +183,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@android:color/black"
+        android:visibility="gone" />
+
+    <SurfaceView
+        android:id="@+id/mirror"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:visibility="gone" />
 </FrameLayout>
