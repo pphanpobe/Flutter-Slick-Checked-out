@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CarClip" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/ink</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/amber_deep</item>
+        <item name="android:colorBackground">@color/mist</item>
+        <item name="colorOnBackground">@color/ink</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/text_on_light_muted</item>
+    </style>
+
+    <!-- Always dark: a bright screen in a parked car at night is uncomfortable. -->
+    <style name="Theme.CarClip.Car" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/amber</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorSecondary">@color/amber</item>
+        <item name="android:colorBackground">@color/ink</item>
+        <item name="colorOnBackground">@color/text_on_dark</item>
+        <item name="colorSurface">@color/ink_raised</item>
+        <item name="colorOnSurface">@color/text_on_dark</item>
+        <item name="colorOnSurfaceVariant">@color/text_on_dark_muted</item>
+    </style>
+
+    <style name="Theme.CarClip.Invisible" parent="android:Theme.Translucent.NoTitleBar" />
+
+    <style name="ShapeAppearance.CarClip.Thumbnail" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+
+    <style name="Widget.CarClip.RailButton" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">?attr/colorOnSurface</item>
+    </style>
+</resources>

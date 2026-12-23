@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#10151C</color>
+    <color name="ink_raised">#1B232D</color>
+    <color name="ink_line">#2C3744</color>
+    <color name="mist">#F3F5F7</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_on_dark">#EEF2F6</color>
+    <color name="text_on_dark_muted">#A3B0BE</color>
+    <color name="text_on_light_muted">#55616E</color>
+    <color name="amber">#FFB52E</color>
+    <color name="amber_deep">#8A5700</color>
+</resources>

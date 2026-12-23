@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CarClip" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/amber</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorSecondary">@color/amber</item>
+        <item name="android:colorBackground">@color/ink</item>
+        <item name="colorOnBackground">@color/text_on_dark</item>
+        <item name="colorSurface">@color/ink_raised</item>
+        <item name="colorOnSurface">@color/text_on_dark</item>
+        <item name="colorOnSurfaceVariant">@color/text_on_dark_muted</item>
+    </style>
+</resources>

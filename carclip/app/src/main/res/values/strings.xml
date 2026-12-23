@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">CarClip</string>
+    <string name="share_target_label">ส่งขึ้นจอรถ</string>
+
+    <string name="status_connected_title">ต่อกับ Android Auto แล้ว</string>
+    <string name="status_connected_detail">จอดรถ ใส่เกียร์ P แล้วแตะไอคอน CarClip ในเมนูแอปบนจอรถ</string>
+    <string name="status_disconnected_title">ยังไม่ได้ต่อกับรถ</string>
+    <string name="status_disconnected_detail">เลือกคลิปไว้ก่อนได้เลย คลิปล่าสุดจะเล่นเมื่อเปิด CarClip บนจอรถ</string>
+    <string name="status_unsupported_title">มือถือเครื่องนี้ยังขึ้นจอรถไม่ได้</string>
+    <string name="status_unsupported_detail">ต้องใช้ Android 15 ขึ้นไป เครื่องนี้เป็น Android %1$s</string>
+
+    <string name="input_hint">ค้นหา หรือวางลิงก์ YouTube</string>
+    <string name="action_send">ส่งขึ้นจอรถ</string>
+    <string name="action_open_youtube">เปิด YouTube</string>
+    <string name="share_help">ในแอป YouTube แตะ แชร์ แล้วเลือก “ส่งขึ้นจอรถ”</string>
+
+    <string name="sent_playing">ส่งขึ้นจอรถแล้ว</string>
+    <string name="sent_waiting">บันทึกแล้ว จะเปิดเมื่อเข้า CarClip บนจอรถ</string>
+    <string name="share_not_youtube">ไม่พบลิงก์คลิป YouTube ในสิ่งที่แชร์มา</string>
+
+    <string name="clips_title">คลิปที่ส่งไว้</string>
+    <string name="clips_empty">ยังไม่มีคลิป แชร์จากแอป YouTube มาที่นี่ได้เลย</string>
+    <string name="clip_untitled">คลิป YouTube</string>
+    <string name="clip_remove">ลบคลิป</string>
+
+    <string name="setup_title">ตั้งค่าครั้งแรก</string>
+    <string name="setup_steps">1. เปิดการตั้งค่า Android Auto แล้วแตะ “เวอร์ชัน” 10 ครั้ง จนมีข้อความให้เปิดโหมดนักพัฒนา\n\n2. แตะ ⋮ มุมขวาบน เลือก “ตั้งค่าสำหรับนักพัฒนาแอป” แล้วเปิด “แหล่งที่มาที่ไม่รู้จัก” (Unknown sources)\n\n3. ถอดสายแล้วเสียบใหม่\n\n4. ถ้าไม่เห็นไอคอนบนจอรถ ให้ดูที่ “ปรับแต่งตัวเปิดแอป” ในการตั้งค่า Android Auto ว่าเลือก CarClip ไว้แล้ว</string>
+    <string name="action_open_auto_settings">เปิดการตั้งค่า Android Auto</string>
+    <string name="action_preview">ลองหน้าจอรถบนมือถือ</string>
+    <string name="parked_only">ดูได้เฉพาะตอนจอดรถ Android Auto จะปิดหน้าจอนี้เมื่อรถเคลื่อนที่</string>
+
+    <string name="car_back">ย้อนกลับ</string>
+    <string name="car_home">หน้าแรก YouTube</string>
+    <string name="car_clips">คลิปที่ส่งมาจากมือถือ</string>
+    <string name="car_reload">โหลดใหม่</string>
+    <string name="car_clips_empty">ยังไม่มีคลิป ในแอป YouTube บนมือถือ แตะ แชร์ แล้วเลือก “ส่งขึ้นจอรถ”</string>
+    <string name="car_error">เปิดหน้านี้ไม่ได้ ตรวจสอบอินเทอร์เน็ตของมือถือ</string>
+    <string name="car_retry">ลองอีกครั้ง</string>
+</resources>
