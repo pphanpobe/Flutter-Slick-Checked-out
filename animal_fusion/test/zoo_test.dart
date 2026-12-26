@@ -76,8 +76,9 @@ void main() {
     expect(zoo.coins, 200 - pen.price);
     expect(zoo.unlock(zoo.pensIn(Zone.lake)[3]), isFalse, reason: 'too expensive');
     zoo.place(pen, pure('otter'));
-    expect(zoo.decorate(pen, Decor.pond), isTrue);
-    expect(zoo.decorate(pen, Decor.tree), isFalse, reason: 'out of money');
+    expect(zoo.decorate(pen, {Decor.pond}), isTrue);
+    expect(zoo.coins, 10);
+    expect(zoo.decorate(pen, {Decor.pond, Decor.tree}), isFalse, reason: 'out of money');
     zoo.visit(Mood.love);
     zoo.pass(12);
     zoo.save();
@@ -90,6 +91,29 @@ void main() {
     expect(same.animal, pure('otter'));
     expect(same.decor, {Decor.pond});
     expect(again.filled.length, zoo.filled.length);
+  });
+
+  test('decoration is paid for once, and any three fit in every zone', () async {
+    final zoo = (await GameState.load()).zoo..coins = 200, pen = zoo.pensIn(Zone.farm).first;
+    pen.decor.clear();
+    expect(zoo.decorate(pen, {Decor.house, Decor.log}), isTrue);
+    expect(zoo.priceOf(pen, {Decor.log, Decor.swing}), decorPrice);
+    expect(zoo.decorate(pen, {Decor.log, Decor.swing}), isTrue);
+    expect(pen.decor, {Decor.log, Decor.swing});
+    expect(zoo.coins, 200 - 3 * decorPrice);
+
+    for (final zone in Zone.values) {
+      for (final a in Decor.values) {
+        for (final b in Decor.values) {
+          for (final c in Decor.values) {
+            final things = thingsIn(Pen(zone, 0)..decor.addAll({a, b, c}));
+            final standing = things.where((t) => t.kind != Kind.bush && t.kind != Kind.rock);
+            expect(standing.length, {a, b, c}.difference({Decor.pond}).length);
+            expect(standing.map((t) => t.x).toSet().length, standing.length, reason: 'each has its own spot');
+          }
+        }
+      }
+    }
   });
 
   test('a damaged save opens a new zoo', () async {

@@ -60,6 +60,11 @@ class PixImage extends StatelessWidget {
   PixImage.zone(Zone zone, {Key? key, double scale = 2})
       : this(18, 18, () => PixCache.instance.image(('zone icon', zone), () => paintZoneIcon(zone)), key: key, scale: scale);
 
+  PixImage.decor(Zone zone, Decor decor, {Key? key, double size = 62})
+      : this(decorIconSize(decor), decorIconSize(decor),
+            () => PixCache.instance.image(('decor icon', zone, decor), () => paintDecor(zone, decor)),
+            key: key, scale: size / decorIconSize(decor));
+
   static final _sizes = {
     for (final i in PixIcon.values)
       i: () {

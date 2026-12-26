@@ -30,6 +30,13 @@ class PenScreen extends StatefulWidget {
 class _PenScreenState extends State<PenScreen> {
   late Pen _pen = widget.pen;
 
+  /// Choices of decoration to go back to, oldest first, or null when the
+  /// player is not decorating.
+  List<Set<Decor>>? _steps;
+
+  /// Why the last tap while decorating did nothing.
+  String? _refusal;
+
   Zoo get _zoo => widget.park.zoo;
 
   void _move(Zone zone) {
@@ -42,9 +49,44 @@ class _PenScreenState extends State<PenScreen> {
     say(context, 'ย้ายไปโซน${zone.label}แล้ว');
   }
 
-  void _decorate(Decor item) {
-    if (!_zoo.decorate(_pen, item)) say(context, 'เหรียญยังไม่พอ');
+  /// Shows [items] in the pen without paying for them yet.
+  void _try(Set<Decor>? items) => setState(() {
+        _pen.trial = items;
+        _refusal = null;
+      });
+
+  void _startDecorating() {
+    _steps = [];
+    _try({..._pen.decor});
   }
+
+  void _stopDecorating() {
+    _steps = null;
+    _try(null);
+  }
+
+  void _toggle(Decor item) {
+    final now = _pen.shownDecor;
+    if (!now.contains(item) && now.length == maxDecor) {
+      return setState(() => _refusal = 'เต็มแล้ว เอาออกก่อน 1 อย่าง');
+    }
+    _steps!.add(now);
+    _try(now.contains(item) ? ({...now}..remove(item)) : {...now, item});
+  }
+
+  void _buy() {
+    final items = _pen.shownDecor, missing = _zoo.priceOf(_pen, items) - _zoo.coins;
+    if (!_zoo.decorate(_pen, items)) return setState(() => _refusal = 'เหรียญไม่พอ ขาดอีก $missing เหรียญ');
+    _stopDecorating();
+  }
+
+  @override
+  void dispose() {
+    _pen.trial = null;
+    super.dispose();
+  }
+
+  void _back() => _steps == null ? Navigator.pop(context, _pen) : _stopDecorating();
 
   Future<void> _change() => PickerScreen.open(context, widget.state, widget.park, _pen);
 
@@ -53,7 +95,7 @@ class _PenScreenState extends State<PenScreen> {
     return PopScope<Pen>(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.pop(context, _pen);
+        if (!didPop) _back();
       },
       child: Scaffold(
         backgroundColor: dusk,
@@ -66,7 +108,10 @@ class _PenScreenState extends State<PenScreen> {
                 children: [
                   Expanded(flex: 9, child: _view()),
                   const SizedBox(height: 3),
-                  Expanded(flex: 11, child: ColoredBox(color: paper, child: _controls(context))),
+                  Expanded(
+                    flex: 11,
+                    child: ColoredBox(color: paper, child: _steps == null ? _controls(context) : _decorating(context)),
+                  ),
                 ],
               ),
             ),
@@ -107,9 +152,9 @@ class _PenScreenState extends State<PenScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   PixelBox(
-                    onTap: () => Navigator.pop(context, _pen),
+                    onTap: _back,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text('‹ สวน', style: Theme.of(context).textTheme.titleMedium),
+                    child: Text(_steps == null ? '‹ สวน' : '‹ ยกเลิก', style: Theme.of(context).textTheme.titleMedium),
                   ),
                   PixelBox(child: CoinCount(_zoo.coins)),
                 ],
@@ -180,38 +225,34 @@ class _PenScreenState extends State<PenScreen> {
             ],
           ),
         ],
-        heading('ของแต่ง', 'ชิ้นละ $decorPrice เหรียญ'),
-        Row(
-          children: [
-            for (final d in Decor.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Semantics(
-                    button: true,
-                    selected: _pen.decor.contains(d),
+        heading('ของแต่ง', 'แตะเพื่อเลือก ใส่ได้ $maxDecor อย่าง'),
+        Semantics(
+          button: true,
+          label: 'แต่งคอก',
+          onTap: _startDecorating,
+          excludeSemantics: true,
+          child: Row(
+            children: [
+              for (var i = 0; i < maxDecor; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: PixelBox(
-                      onTap: _pen.decor.contains(d) ? null : () => _decorate(d),
-                      color: _pen.decor.contains(d) ? meadow : paper,
-                      border: _pen.decor.contains(d)
-                          ? const PixelBorder(shine: Color(0xFFF1FFE6), shade: Color(0xFF9FD28A))
-                          : const PixelBorder(),
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          children: [
-                            PixImage.icon(_pen.decor.contains(d) ? PixIcon.yes : PixIcon.coin, scale: 1.5),
-                            const SizedBox(width: 6),
-                            Text(d.label, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w700)),
-                          ],
+                      onTap: _startDecorating,
+                      padding: const EdgeInsets.all(4),
+                      child: SizedBox(
+                        height: 62,
+                        child: Center(
+                          child: _pen.decor.length > i
+                              ? PixImage.decor(_pen.zone, _pen.decor.elementAt(i))
+                              : PixImage.icon(PixIcon.plus),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         Row(
@@ -226,4 +267,94 @@ class _PenScreenState extends State<PenScreen> {
       ],
     );
   }
+
+  Widget _decorating(BuildContext context) {
+    final text = Theme.of(context).textTheme, items = _pen.shownDecor, price = _zoo.priceOf(_pen, items);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text.rich(TextSpan(text: 'เลือกแล้ว ${items.length}/$maxDecor', style: text.titleMedium, children: [
+            if (_refusal case final refusal?)
+              TextSpan(text: '  $refusal', style: text.bodyMedium!.copyWith(color: const Color(0xFFA02A49), fontWeight: FontWeight.w700))
+            else
+              TextSpan(
+                  text: _pen.decor.difference(items).isEmpty ? '  ชิ้นละ $decorPrice เหรียญ' : '  ของที่เอาออกไม่ได้เงินคืน',
+                  style: text.bodySmall!.copyWith(color: quiet)),
+          ])),
+        ),
+        Expanded(
+          child: GridView(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 104,
+                mainAxisExtent: 74 + MediaQuery.textScalerOf(context).scale(26),
+                crossAxisSpacing: 5,
+                mainAxisSpacing: 5),
+            children: [for (final d in Decor.values) _decorTile(d, items.contains(d))],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _steps!.isEmpty ? null : () => _try(_steps!.removeLast()),
+                  child: FittedBox(
+                    child: Row(children: [
+                      Opacity(opacity: _steps!.isEmpty ? .35 : 1, child: PixImage.icon(PixIcon.undo)),
+                      const SizedBox(width: 8),
+                      const Text('ย้อน'),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _buy,
+                  child: FittedBox(
+                    child: Row(children: [
+                      const Text('ตกลง'),
+                      if (price > 0) ...[const SizedBox(width: 10), CoinCount(price)],
+                    ]),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _decorTile(Decor d, bool chosen) => Semantics(
+        button: true,
+        selected: chosen,
+        child: PixelBox(
+          onTap: () => _toggle(d),
+          color: chosen ? meadow : paper,
+          border: chosen ? const PixelBorder(shine: Color(0xFFF1FFE6), shade: Color(0xFF9FD28A)) : const PixelBorder(),
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: PixImage.decor(_pen.zone, d))),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(d.labelIn(_pen.zone),
+                        style: const TextStyle(fontSize: 13, height: 1.75, fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(height: 3),
+                ],
+              ),
+              if (chosen) Positioned(right: 3, top: 3, child: PixImage.icon(PixIcon.yes, scale: 1.8)),
+            ],
+          ),
+        ),
+      );
 }

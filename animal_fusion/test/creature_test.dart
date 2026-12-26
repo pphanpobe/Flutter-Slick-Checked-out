@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:animal_fusion/creature.dart';
+import 'package:animal_fusion/facts.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +26,15 @@ void main() {
   test('every animal has a habitat backdrop', () {
     final files = {for (final f in Directory('assets/habitats').listSync()) f.path};
     expect(files, {for (final s in allSpecies) s.habitat});
+  });
+
+  test('there is something to learn about every animal', () {
+    for (final s in allSpecies) {
+      final f = factsById[s.id]!;
+      for (final line in [f.nature, f.food, f.home, f.size, ?f.symbol]) {
+        expect(line.trim(), allOf(isNotEmpty, line), reason: s.id);
+      }
+    }
   });
 
   test('hybrids do not depend on order and have their own names', () {

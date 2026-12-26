@@ -29,7 +29,7 @@ class CreatureTile extends StatelessWidget {
 const creatureGrid = SliverGridDelegateWithMaxCrossAxisExtent(
     maxCrossAxisExtent: 130, mainAxisExtent: 134, crossAxisSpacing: 10, mainAxisSpacing: 10);
 
-/// A fact or the two parents, then the stats.
+/// The two parents of a hybrid, then the stats.
 class CreatureFacts extends StatelessWidget {
   const CreatureFacts(this.creature, {super.key});
 
@@ -42,11 +42,7 @@ class CreatureFacts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (c.isPure)
-          Text(c.shape.fact, textAlign: TextAlign.center, style: text.bodyMedium)
-        else
-          Text('${c.shape.name} + ${c.coat!.name}',
-              textAlign: TextAlign.center, style: text.bodyMedium),
+        if (!c.isPure) Text('${c.shape.name} + ${c.coat!.name}', textAlign: TextAlign.center, style: text.bodyMedium),
         const SizedBox(height: 12),
         _stat(context, 'พลัง', c.power, const Color(0xFFE4572E)),
         _stat(context, 'ความเร็ว', c.speed, const Color(0xFF2E86DE)),
@@ -81,6 +77,8 @@ Future<void> showCreatureSheet(BuildContext context, Creature creature) => showM
               Text(creature.name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 6),
               CreatureFacts(creature),
+              const SizedBox(height: 10),
+              FactSheet(creature),
             ],
           ),
         ),

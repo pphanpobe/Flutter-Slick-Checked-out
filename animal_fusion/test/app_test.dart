@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:animal_fusion/creature.dart';
+import 'package:animal_fusion/facts.dart';
 import 'package:animal_fusion/game_state.dart';
 import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
@@ -68,15 +69,49 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('วัว ${pen.hearts} หัวใจ'));
     await settle();
-    expect(find.text(speciesById['cow']!.fact), findsOneWidget);
+    expect(find.textContaining(factsById['cow']!.food), findsOneWidget);
     await tester.tap(find.text('จัดคอก'));
     await settle();
-    final coins = zoo.coins, hearts = pen.hearts;
-    await tester.tap(find.text(Decor.tree.label));
-    await tester.tap(find.text(Decor.toy.label));
+    // Visitors go on paying in the meantime.
+    int purse() => zoo.coins - zoo.earned;
+    final coins = purse(), hearts = pen.hearts;
+    Future<void> pick(Decor d) async {
+      await tester.ensureVisible(find.text(d.labelIn(pen.zone)));
+      await tester.tap(find.text(d.labelIn(pen.zone)));
+      await settle();
+    }
+
+    Future<void> decorate() async {
+      await tester.ensureVisible(find.bySemanticsLabel('แต่งคอก'));
+      await tester.tap(find.bySemanticsLabel('แต่งคอก'));
+      await settle();
+    }
+
+    // Nothing is paid for until the player agrees, and leaving forgets it.
+    await decorate();
+    await pick(Decor.tree);
+    expect(pen.shownDecor, {Decor.tree});
+    expect(pen.decor, isEmpty);
+    await tester.tap(find.text('‹ ยกเลิก'));
     await settle();
+    expect(pen.shownDecor, isEmpty);
+    expect(purse(), coins);
+
+    await decorate();
+    for (final d in [Decor.tree, Decor.slide, Decor.tent, Decor.statue]) {
+      await pick(d);
+    }
+    expect(pen.shownDecor, {Decor.tree, Decor.slide, Decor.tent}, reason: 'there is room for three');
+    expect(find.textContaining('เต็มแล้ว'), findsOneWidget);
+    await tester.tap(find.text('ย้อน'));
+    await settle();
+    expect(pen.shownDecor, {Decor.tree, Decor.slide});
+    expect(purse(), coins);
+    await tester.tap(find.text('ตกลง'));
+    await settle();
+    expect(pen.decor, {Decor.tree, Decor.slide});
     expect(pen.hearts, hearts + 1);
-    expect(zoo.coins, coins - 2 * decorPrice);
+    expect(purse(), coins - 2 * decorPrice);
     await tester.tap(find.bySemanticsLabel('ย้ายไปโซน${Zone.snow.label}'));
     await settle();
     expect(zoo.penOf(Creature.pure(speciesById['cow']!))!.zone, Zone.snow);

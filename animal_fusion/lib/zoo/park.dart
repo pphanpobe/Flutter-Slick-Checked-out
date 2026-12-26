@@ -131,7 +131,7 @@ class ZonePainter extends CustomPainter {
     canvas.translate(fit.left.toDouble(), fit.top.toDouble());
     final crowd = park.crowds[zone]!, pens = park.zoo.pensIn(zone), light = Daylight.at(park.zoo.hour);
     for (final pen in pens) {
-      final look = (zone, pen.index, pen.locked, pen.decor.fold(0, (sum, d) => sum | 1 << d.index));
+      final look = (zone, pen.index, pen.locked, pen.shownDecor.map((d) => d.index).join(' '));
       _draw(canvas, _cache.image(look, () => paintPen(pen)), penLeft(pen.index), penTop(pen.index));
     }
     if (light.shade > 0) {
@@ -175,7 +175,7 @@ class ZonePainter extends CustomPainter {
   /// Shadows of everything that stands still, in one piece so that they do not
   /// darken each other.
   Path _shadowsOfThings(List<Pen> pens, Daylight light) {
-    final key = (light.step, [for (final p in pens) p.locked ? '-' : thingsIn(p).length].join());
+    final key = (light.step, [for (final p in pens) p.locked ? '-' : p.shownDecor.map((d) => d.index).join(' ')].join(','));
     if (_standing[zone] case (final known, final path) when known == key) return path;
     final all = Path();
     void cast(Thing t, [int x = 0, int y = 0]) {

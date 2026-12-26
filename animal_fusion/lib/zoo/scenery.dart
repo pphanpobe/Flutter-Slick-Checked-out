@@ -136,7 +136,10 @@ void _plant(Pix p, Zone zone, int x, int y) {
 }
 
 /// Kinds of things that stand about in the park.
-enum Kind { plant, bush, rock, toy, lamp }
+enum Kind {
+  plant, bush, rock, lamp, //
+  ball, flowers, log, mushroom, house, swing, slide, fountain, tent, windmill, balloons, basket, snowman, statue,
+}
 
 /// Something in the park and the spot on the ground where it stands.
 typedef Thing = ({Kind kind, int x, int y});
@@ -144,13 +147,54 @@ typedef Thing = ({Kind kind, int x, int y});
 /// What stands in a pen, back to front.
 List<Thing> thingsIn(Pen pen) {
   final zone = pen.zone, lake = zone == Zone.lake;
+  // Room for decoration at the left, in the middle and at the right.
+  final spots = {
+    0: lake ? (x: 15, y: 26) : (x: 16, y: 37),
+    1: lake ? (x: 40, y: 25) : (x: 39, y: 32),
+    2: lake ? (x: 65, y: 26) : (x: 63, y: 34),
+  };
+  final decor = <Thing>[];
+  for (final d in pen.shownDecor) {
+    final kind = _kindOf(d);
+    if (kind == null) continue;
+    final wishes = switch (d) {
+      Decor.tree => lake ? const [2, 0, 1] : const [0, 2, 1],
+      Decor.toy => lake ? const [0, 1, 2] : const [2, 1, 0],
+      _ => const [1, 2, 0],
+    };
+    final free = wishes.firstWhere(spots.containsKey), spot = spots.remove(free)!;
+    decor.add(switch ((kind, zone, free)) {
+      (Kind.plant, Zone.lake, 2) => (kind: kind, x: 70, y: 37),
+      (Kind.plant, Zone.jungle, _) => (kind: kind, x: spot.x, y: spot.y + 5),
+      _ => (kind: kind, x: spot.x, y: spot.y),
+    });
+  }
   return [
-    (kind: Kind.rock, x: 69, y: 25),
+    if (spots.containsKey(2)) (kind: Kind.rock, x: 69, y: 25),
+    ...decor..sort((a, b) => a.y.compareTo(b.y)),
     if (!lake && zone != Zone.snow) (kind: Kind.bush, x: 9, y: 50),
-    if (pen.decor.contains(Decor.tree)) (kind: Kind.plant, x: lake ? 70 : 13, y: zone == Zone.jungle ? 42 : 37),
-    if (pen.decor.contains(Decor.toy)) lake ? (kind: Kind.toy, x: 11, y: 26) : (kind: Kind.toy, x: 63, y: 33),
   ];
 }
+
+/// How a decoration looks, or null for a pond, which is part of the ground.
+Kind? _kindOf(Decor d) => switch (d) {
+      Decor.pond => null,
+      Decor.tree => Kind.plant,
+      Decor.toy => Kind.ball,
+      Decor.flowers => Kind.flowers,
+      Decor.log => Kind.log,
+      Decor.mushroom => Kind.mushroom,
+      Decor.house => Kind.house,
+      Decor.swing => Kind.swing,
+      Decor.slide => Kind.slide,
+      Decor.fountain => Kind.fountain,
+      Decor.tent => Kind.tent,
+      Decor.windmill => Kind.windmill,
+      Decor.balloons => Kind.balloons,
+      Decor.basket => Kind.basket,
+      Decor.snowman => Kind.snowman,
+      Decor.statue => Kind.statue,
+    };
 
 /// The trees behind a zone's first row of pens.
 final backTrees = <Thing>[
@@ -175,8 +219,34 @@ void _put(Pix p, Zone zone, Kind kind, int x, int y) {
     case Kind.rock:
       p.shadow(x, y, 9, 3);
       p.balls(x, y - 4, const [(-4, 0, 5), (4, 1, 4), (0, -2, 5)], const [0xFFDFE3E6, 0xFFA9B2BA, 0xFF7F8A95], 0xFF444C58);
-    case Kind.toy:
-      _toy(p, x, y);
+    case Kind.ball:
+      _ball(p, x, y);
+    case Kind.flowers:
+      _flowers(p, x, y);
+    case Kind.log:
+      _log(p, x, y);
+    case Kind.mushroom:
+      _mushroom(p, x, y);
+    case Kind.house:
+      _house(p, x, y);
+    case Kind.swing:
+      _swing(p, x, y);
+    case Kind.slide:
+      _slide(p, x, y);
+    case Kind.fountain:
+      _fountain(p, x, y);
+    case Kind.tent:
+      _tent(p, x, y);
+    case Kind.windmill:
+      _windmill(p, x, y);
+    case Kind.balloons:
+      _balloons(p, x, y);
+    case Kind.basket:
+      _basket(p, x, y);
+    case Kind.snowman:
+      _snowman(p, x, y);
+    case Kind.statue:
+      _statue(p, x, y);
     case Kind.lamp:
       p.shadow(x, y, 4, 1);
       p.rect(ink, x - 1, y - 19, 3, 20);
@@ -230,11 +300,357 @@ void _bush(Pix p, int x, int y, [List<int> tones = _leaves]) {
   p.balls(x, y - 5, const [(-5, 0, 4), (5, 0, 4), (0, -2, 5)], tones, 0xFF1F4A35);
 }
 
-void _toy(Pix p, int x, int y) {
+void _ball(Pix p, int x, int y) {
   p.shadow(x, y, 7, 2);
   p.balls(x, y - 5, const [(0, 0, 5)], const [0xFFFF8F9C, 0xFFEF4766, 0xFFB52A50], ink);
   p.rect(0xFFFFFFFF, x - 5, y - 6, 11, 2);
   p.rect(0xFFFFC83D, x - 1, y - 10, 2, 10);
+}
+
+void _lily(Pix p, int x, int y) {
+  p.ellipse(0xFF2F8440, x, y, 7, 3);
+  p.ellipse(0xFF6CC558, x, y, 6, 2);
+  p.rect(0xFFFF9EC4, x + 1, y - 3, 4, 3);
+  p.rect(0xFFFFE27A, x + 2, y - 2, 2, 1);
+}
+
+const _toyTones = {
+  'k': ink,
+  'w': 0xFFFFFFFF,
+  'r': 0xFFEF4766,
+  'R': 0xFFFF8F9C,
+  'd': 0xFFB52A50,
+  'y': 0xFFFFC83D,
+  'Y': 0xFFFFE08A,
+  'o': 0xFFE09A1E,
+  'g': 0xFF55B04B,
+  'G': 0xFF8DDC66,
+  'l': 0xFF358A45,
+  'b': 0xFFB98352,
+  'B': 0xFFD9A873,
+  'n': 0xFF8A5A3A,
+  'N': 0xFF5F4030,
+  'c': 0xFF5FB4E8,
+  'C': 0xFFA5DCF8,
+  's': 0xFFF7EBD3,
+  'S': 0xFFDCC7A4,
+  'e': 0xFFA9B2BA,
+  'E': 0xFFDFE3E6,
+  'f': 0xFF7F8A95,
+  'p': 0xFFFF9EC4,
+  'u': 0xFF9A6CC8,
+};
+
+/// Stands text art on the ground with the middle of its last row at ([x], [y]).
+void _stand(Pix p, int x, int y, List<String> rows) {
+  final art = Pix.art(rows, _toyTones);
+  p.draw(art, x - art.width ~/ 2, y - art.height + 1);
+}
+
+void _flowers(Pix p, int x, int y) {
+  p.shadow(x, y, 12, 2);
+  _stand(p, x, y, const [
+    '........kkk............',
+    '.......krrrk...........',
+    '..kkk.krryrrk...kkk....',
+    '.kpppk.krrrk...kyyyk...',
+    'kppYppk.kkk...kyyoyyk..',
+    '.kpppk...g.kkk.kyyyk...',
+    '..kkk.Gg.gkuuukGkkk....',
+    '...g..Ggg.uuYuuk.g.G...',
+    '...gG..gg.kuuukGgggG...',
+    '.kkkkkkkkkkkkkkkkkkkkk.',
+    '.kBBBBBBBBBBBBBBBBBBBk.',
+    '.kbbbbbnbbbbbbnbbbbbbk.',
+    '.kbbbbbnbbbbbbnbbbbbbk.',
+    '.kkkkkkkkkkkkkkkkkkkkk.',
+  ]);
+}
+
+void _log(Pix p, int x, int y) {
+  p.shadow(x, y, 13, 3);
+  _stand(p, x, y, const [
+    '.....kk.....kk..........',
+    '....kGGk...kGgk.........',
+    '.....kGgk.kGgk..........',
+    '......kggkggk...........',
+    '.kkkkkkkggkkkkkkkkkk....',
+    'kbBBBBBBBBBBBBBBBBBskk..',
+    'kbbbnbbbbbbnbbbbbbssssk.',
+    'knbbbbbbbbbbbbbbbsssSSsk',
+    'kbbbbbnnbbbbbbnbbssSbSsk',
+    'knnbbbbbbbbnbbbbbsssSSsk',
+    'kNNnnnnnnnnnnnnnnnssssk.',
+    '.kkkkkkkkkkkkkkkkkkkkk..',
+  ]);
+}
+
+void _mushroom(Pix p, int x, int y) {
+  p.shadow(x, y, 9, 3);
+  _stand(p, x, y, const [
+    '.......kkkkkkk.......',
+    '.....kkRRRRRrrkk.....',
+    '...kkRRRwwwrrrrrkk...',
+    '..kRRRRwwwwwrrrrrrk..',
+    '.kRRrrrrwwwrrrrwwrrk.',
+    '.kRrrrrrrrrrrrrwwwrk.',
+    'kRrwwwrrrrrrrrrrwwrrk',
+    'kRwwwwwrrrrwwrrrrrrdk',
+    'krrwwwrrrrwwwwrrrrddk',
+    'kddrrrrrrrrwwrrrdddwk',
+    '.kkdddddddddddddddkk.',
+    '...kkkksssssSSkkkk...',
+    '......ksssssSk.......',
+    '......ksssssSk.......',
+    '......kssssSSk.......',
+    '.....ksssssSSSk......',
+    '.....ksssssSSSk......',
+    '......kkkkkkkk.......',
+  ]);
+}
+
+void _house(Pix p, int x, int y) {
+  p.shadow(x, y, 13, 3);
+  p.rect(ink, x - 9, y - 12, 19, 13);
+  p.rect(0xFFB98352, x - 8, y - 12, 17, 12);
+  for (var i = 0; i < 12; i += 3) {
+    p.rect(0xFFD9A873, x - 8, y - 12 + i, 17, 1);
+    p.rect(0xFF8A5A3A, x - 8, y - 10 + i, 17, 1);
+  }
+  p.rect(ink, x - 4, y - 9, 9, 9);
+  p.rect(ink, x - 3, y - 10, 7, 1);
+  p.rect(0xFF5F4030, x - 3, y - 9, 7, 9);
+  p.rect(0xFF3F2C24, x - 3, y - 9, 7, 3);
+  for (var i = 0; i < 11; i++) {
+    final w = 1 + i;
+    p.rect(ink, x - w - 1, y - 23 + i, 2 * w + 3, 1);
+    p.rect(i % 3 == 2 ? 0xFFB52A50 : 0xFFEF4766, x - w, y - 23 + i, 2 * w + 1, 1);
+    p.rect(0xFFFF8F9C, x - w, y - 23 + i, 2, 1);
+  }
+  p.rect(ink, x, y - 24, 1, 1);
+  p.rect(ink, x - 12, y - 12, 25, 1);
+  p.rect(0xFFFFE08A, x - 1, y - 17, 3, 3);
+}
+
+void _swing(Pix p, int x, int y) {
+  p.shadow(x, y, 13, 2);
+  for (final side in const [-1, 1]) {
+    for (var i = 0; i < 22; i++) {
+      final at = x + side * (8 + i * .18);
+      p.rect(ink, at - 1, y - 21 + i, 4, 1);
+      p.rect(side < 0 ? 0xFFD9A873 : 0xFFB98352, at, y - 21 + i, 2, 1);
+    }
+  }
+  p.rect(ink, x - 11, y - 24, 24, 4);
+  p.rect(0xFFD9A873, x - 10, y - 23, 22, 1);
+  p.rect(0xFFB98352, x - 10, y - 22, 22, 1);
+  p.rect(0xFFF7EBD3, x, y - 20, 1, 7);
+  for (var j = -5; j <= 5; j++) {
+    for (var i = -5; i <= 5; i++) {
+      final d = i * i + j * j;
+      if (d <= 27 && d >= 4) {
+        p.dot(d >= 19 || d < 6 ? ink : (j < 0 ? 0xFF75718F : 0xFF55506B), x + i, y - 8 + j);
+      }
+    }
+  }
+}
+
+void _slide(Pix p, int x, int y) {
+  p.shadow(x, y, 13, 3);
+  // The ladder.
+  p.rect(ink, x - 12, y - 20, 7, 21);
+  p.rect(0xFF5FB4E8, x - 11, y - 19, 1, 19);
+  p.rect(0xFF3F8ECB, x - 7, y - 19, 1, 19);
+  for (var i = 3; i < 19; i += 4) {
+    p.rect(0xFFFFE08A, x - 10, y - 19 + i, 3, 2);
+  }
+  // The chute.
+  for (var i = 0; i < 19; i++) {
+    final down = i < 3 ? 0 : (i > 15 ? 13 : i - 3 + (i - 3) * .05);
+    p.rect(ink, x - 6 + i, y - 17 + down, 1, 6);
+    p.rect(0xFFFF8F9C, x - 6 + i, y - 16 + down, 1, 1);
+    p.rect(0xFFEF4766, x - 6 + i, y - 15 + down, 1, 2);
+    p.rect(0xFFB52A50, x - 6 + i, y - 13 + down, 1, 1);
+  }
+  p.rect(ink, x + 12, y - 4, 1, 5);
+  p.rect(ink, x + 1, y - 4, 3, 5);
+  p.rect(0xFF3F8ECB, x + 2, y - 4, 1, 4);
+}
+
+void _fountain(Pix p, int x, int y) {
+  p.shadow(x, y, 13, 3);
+  _stand(p, x, y, const [
+    '......CC..w..CC......',
+    '.....C..C.w.C..C.....',
+    '....C....CwC....C....',
+    '...C...C.CwC.C...C...',
+    '...C..C.kkwkk.C..C...',
+    '..C...C.kEEek.C...C..',
+    '..C..kkkkkkkkkkk..C..',
+    '..C..kEEEEEeeeek..C..',
+    '......kkkEEekkk......',
+    '..w.....kEek.....w...',
+    '.kkkkkkkkEekkkkkkkkk.',
+    'kEcCCcwcckkkccwcCCcek',
+    'kEEccccCCcccCCcccceek',
+    'kEEEEEEEEeeeeeeeeeffk',
+    '.kEEEeEEEEeeeefeeffk.',
+    '..kkkkkkkkkkkkkkkkk..',
+  ]);
+}
+
+void _tent(Pix p, int x, int y) {
+  p.shadow(x, y, 14, 3);
+  for (var i = 0; i < 19; i++) {
+    final w = (1 + i * .62).round();
+    p.rect(ink, x - w - 1, y - 19 + i, 2 * w + 3, 1);
+    for (var j = -w; j <= w; j++) {
+      final stripe = ((j / (w + 1)) * 2.5 + 2.5).floor().isEven;
+      p.dot(stripe ? (j < 0 ? 0xFFFFC83D : 0xFFE09A1E) : (j < 0 ? 0xFFFFFFFF : 0xFFF7EBD3), x + j, y - 19 + i);
+    }
+    if (i > 6) p.rect(i < 9 ? ink : 0xFF5F4030, x - (i - 6) * .32, y - 19 + i, (i - 6) * .64 + 1, 1);
+  }
+  p.rect(ink, x - 13, y, 27, 1);
+  p.rect(ink, x, y - 24, 1, 5);
+  p.rect(0xFFEF4766, x + 1, y - 24, 4, 3);
+}
+
+void _windmill(Pix p, int x, int y) {
+  p.shadow(x, y, 5, 2);
+  p.rect(ink, x - 1, y - 15, 3, 16);
+  p.rect(0xFFF7EBD3, x, y - 15, 1, 15);
+  _stand(p, x, y - 7, const [
+    '..kkkk.......kk..',
+    '.kRrrrk.....kYk..',
+    'kRrrrrrk...kYyk..',
+    'krrrrrrk..kYyyk..',
+    '.kkkkrrrkkyyyyyk.',
+    '.....kkrkkyyyyyyk',
+    '.......kkwkyyyyyk',
+    '......kkwwwkkkkk.',
+    '.kkkkkkkwkk......',
+    'kcccccckkGkk.....',
+    'kccccccCkggGkkkk.',
+    '.kccccCkkggggGGGk',
+    '..kcccCk..kggggGk',
+    '..kccCk...kgggggk',
+    '..kcCk.....kgggk.',
+    '..kkk.......kkk..',
+  ]);
+}
+
+void _balloons(Pix p, int x, int y) {
+  p.shadow(x, y, 5, 2);
+  _stand(p, x, y, const [
+    '........kkkk........',
+    '.......kYYyyk.......',
+    '..kkkkkYwyyyyk......',
+    '.kRRrrkYwyyyykkkkk..',
+    'kRwrrrrkyyyyokCCcck.',
+    'kRwrrrrkyyyyokwcccck',
+    'krrrrrdkyyyokCwcccck',
+    'krrrrrdkkook.kcccck.',
+    '.krrrdk..kk..kccccck',
+    '..krdk...k....kccck.',
+    '...kk....k.....kkk..',
+    '....k....k.....k....',
+    '.....k...k....k.....',
+    '......k..k...k......',
+    '.......k.k..k.......',
+    '........kk.k........',
+    '.........kk.........',
+    '.........kk.........',
+    '.......kkkkkk.......',
+    '.......kuuuuk.......',
+    '......kuuuuuuk......',
+    '......kkkkkkkk......',
+  ]);
+}
+
+void _basket(Pix p, int x, int y) {
+  p.shadow(x, y, 11, 2);
+  _stand(p, x, y, const [
+    '........l............',
+    '....kkk.lG...kkkk....',
+    '...kyyykkkkkkgGGgk...',
+    '..kyYyykRrrrkgGgggk..',
+    '.kkkyyykrRrrrkggggkk.',
+    'kookkykrrrrrrkgggkuuk',
+    'koYookkrrrrrdkkkkuCuk',
+    'kkkkkkkkkkkkkkkkkkkkk',
+    'kBbBbBbBbBbBbBbBbBbbk',
+    '.knbnbnbnbnbnbnbnbnk.',
+    '.kbBbBbBbBbBbBbBbBbk.',
+    '..knbnbnbnbnbnbnbnk..',
+    '..kbbbbbbbbbbbbbbbk..',
+    '...kkkkkkkkkkkkkkk...',
+  ]);
+}
+
+void _snowman(Pix p, int x, int y) {
+  p.shadow(x, y, 9, 3);
+  _stand(p, x, y, const [
+    '.....kkkkkk.....',
+    '.....kccrrk.....',
+    '.....kccrrk.....',
+    '...kkkkkkkkkk...',
+    '....kwwwwwEk....',
+    '...kwkwwkwwEk...',
+    '...kwwwoooowk...',
+    '...kwwwwwwEEk...',
+    '....kyyyyyyk....',
+    '...kwyywwwEEk...',
+    'kk.kwyywkwwEk.kk',
+    '.kkwwyywwwwwEkk.',
+    '..kwwwwwkwwwEk..',
+    '..kwwwwwwwwEEk..',
+    '..kwwwwwkwwEEk..',
+    '...kEwwwwEEEk...',
+    '....kkkkkkkk....',
+  ]);
+}
+
+void _statue(Pix p, int x, int y) {
+  p.shadow(x, y, 9, 3);
+  _stand(p, x, y, const [
+    '........k........',
+    '.......kYk.......',
+    '......kYYyk......',
+    '......kYyyk......',
+    '.kkkkkYYyyokkkkk.',
+    'kYYYYYYyyyyyyyook',
+    '.kYYYyyyyyyyyook.',
+    '..kkYyyyyyyyokk..',
+    '....kYyyyyook....',
+    '....kYyyyyook....',
+    '...kYyyookyyok...',
+    '...kyookkkkyook..',
+    '...kkkk...kkkk...',
+    '....kkkkkkkkk....',
+    '....kEEEEeeek....',
+    '....kEEEeeefk....',
+    '...kkkkkkkkkkk...',
+    '...kEEEEEeeefk...',
+    '..kkkkkkkkkkkkk..',
+  ]);
+}
+
+/// Side of the square picture made by [paintDecor]; trees are bigger.
+int decorIconSize(Decor decor) => decor == Decor.tree ? 49 : 31;
+
+/// A decoration as shown on its button.
+Pix paintDecor(Zone zone, Decor decor) {
+  final size = decorIconSize(decor), p = Pix(size, size), kind = _kindOf(decor);
+  if (kind != null) {
+    final low = zone == Zone.jungle || decor != Decor.tree ? 4 : 9;
+    _put(p, zone, kind, size ~/ 2, size - low);
+  } else if (zone == Zone.lake) {
+    _pool(p, 15, 18, 12, 7);
+    _lily(p, 15, 19);
+  } else {
+    _pool(p, 15, 18, 12, 6);
+  }
+  return p;
 }
 
 /// A pen seen from above, without its front fence.
@@ -243,7 +659,7 @@ Pix paintPen(Pen pen) {
   _paintGround(p, zone, zone.index * pensPerZone + pen.index);
   if (lake) {
     _pool(p, 40, 37, 34, 12);
-  } else if (pen.decor.contains(Decor.pond)) {
+  } else if (pen.shownDecor.contains(Decor.pond)) {
     _pool(p, 60, 42, 13, 5);
   }
   if (!lake && zone != Zone.snow) {
@@ -253,13 +669,9 @@ Pix paintPen(Pen pen) {
     }
     p.rect(0xFFFFE27A, 30, 39, 2, 2);
   }
-  if (lake && pen.decor.contains(Decor.pond)) {
-    for (final (x, y) in const [(22, 33), (58, 44)]) {
-      p.ellipse(0xFF2F8440, x, y, 7, 3);
-      p.ellipse(0xFF6CC558, x, y, 6, 2);
-      p.rect(0xFFFF9EC4, x + 1, y - 3, 4, 3);
-      p.rect(0xFFFFE27A, x + 2, y - 2, 2, 1);
-    }
+  if (lake && pen.shownDecor.contains(Decor.pond)) {
+    _lily(p, 22, 33);
+    _lily(p, 58, 44);
   }
   for (final t in thingsIn(pen)) {
     _put(p, zone, t.kind, t.x, t.y);

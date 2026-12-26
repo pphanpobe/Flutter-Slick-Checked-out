@@ -23,10 +23,26 @@ enum Zone {
 enum Decor {
   tree('ต้นไม้'),
   pond('บ่อน้ำ'),
-  toy('ของเล่น');
+  toy('ลูกบอล'),
+  flowers('ดอกไม้'),
+  log('ขอนไม้'),
+  mushroom('เห็ดยักษ์'),
+  house('บ้านไม้'),
+  swing('ชิงช้ายาง'),
+  slide('สไลเดอร์'),
+  fountain('น้ำพุ'),
+  tent('เต็นท์'),
+  windmill('กังหันลม'),
+  balloons('ลูกโป่ง'),
+  basket('ผลไม้'),
+  snowman('ตุ๊กตาหิมะ'),
+  statue('รูปปั้นดาว');
 
-  const Decor(this.label);
-  final String label;
+  const Decor(this._label);
+  final String _label;
+
+  /// The lake has water already, so there a pond is water lilies.
+  String labelIn(Zone zone) => this == pond && zone == Zone.lake ? 'ดอกบัว' : _label;
 }
 
 /// What a visitor thinks of a pen.
@@ -113,7 +129,14 @@ class Pen {
   final int index;
   bool locked;
   Creature? animal;
+
+  /// In the order they were put in, at most [maxDecor].
   final Set<Decor> decor = {};
+
+  /// What the player is trying out before paying for it.
+  Set<Decor>? trial;
+
+  Set<Decor> get shownDecor => trial ?? decor;
 
   int get price => penPrices[index];
 
@@ -138,6 +161,7 @@ class Pen {
 
 const pensPerZone = 8;
 const decorPrice = 40;
+const maxDecor = 3;
 
 /// Cost of opening each pen of a zone; the first two are free.
 const penPrices = [0, 0, 150, 300, 600, 1000, 1600, 2400];
@@ -254,12 +278,19 @@ class Zoo extends ChangeNotifier {
     return to;
   }
 
-  /// Buys [item] for [pen]; returns false if there is not enough money.
-  bool decorate(Pen pen, Decor item) {
-    if (pen.decor.contains(item)) return true;
-    if (coins < decorPrice) return false;
-    coins -= decorPrice;
-    pen.decor.add(item);
+  /// What it costs to have [items] in [pen]. Those already there are paid for.
+  int priceOf(Pen pen, Set<Decor> items) => items.difference(pen.decor).length * decorPrice;
+
+  /// Leaves just [items] in [pen] and pays for the new ones; returns false if
+  /// there is not enough money.
+  bool decorate(Pen pen, Set<Decor> items) {
+    assert(items.length <= maxDecor);
+    final price = priceOf(pen, items), chosen = [...items];
+    if (coins < price) return false;
+    coins -= price;
+    pen.decor
+      ..clear()
+      ..addAll(chosen);
     _changed();
     return true;
   }
@@ -340,7 +371,8 @@ class Zoo extends ChangeNotifier {
         final animal = id == null ? null : _decode(id);
         // A redrawn hybrid can change shape and stop fitting its pen.
         if (animal != null && animal.fits(pen.zone) && penOf(animal) == null) pen.animal = animal;
-        pen.decor.addAll([for (final d in Decor.values) if ((entry['decor'] as List).contains(d.name)) d]);
+        final known = Decor.values.asNameMap();
+        pen.decor.addAll([for (final name in entry['decor'] as List) ?known[name]].take(maxDecor));
       }
       return true;
     } on Object {

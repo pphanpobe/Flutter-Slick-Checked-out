@@ -42,6 +42,7 @@ enum PixIcon {
   note('...kkkkkkkk/...kkkkkkkk/...kk....kk/...kk....kk/...kk....kk/.kkkk..kkkk/kkkkk.kkkkk/kkkkk.kkkkk/.kkk...kkk.'),
   noNote('rr.OOOOOOOO/rrrOOOOOOOO/.rrrO....OO/..rrr....OO/...rrr...OO/.OOOrrrOOOO/OOOOOrrrOOO/OOOOO.rrrOO/.OOO...rrr.'),
   lock('...kkkkk.../..kbbbbbk../..kbkkkbk../..kbk.kbk../.kkkkkkkkk./kgggggggGGk/kgyggkggGGk/kgyggkggGGk/kggggggGGGk/.kkkkkkkkk.'),
+  undo('...k......./..kk......./.kkkkkkk.../kkkkkkkkk../.kkk...kkk./..kk....kk./...k....kk./.......kkk./..kkkkkkk../..kkkkkk...'),
   down('kkkkkkkkk/.kkkkkkk./..kkkkk../...kkk.../....k....'),
   plus('...kkkk.../...kttk.../...kttk.../kkkkttkkkk/kttttttttk/kttttttttk/kkkkTTkkkk/...kTTk.../...kTTk.../...kkkk...'),
   yes('........TT/.......tTT/T.....tTT./TT...tTT../.TT.tTT.../..TTTT..../...TT.....'),
