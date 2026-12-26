@@ -51,7 +51,6 @@ class FusionBook {
       if (ids.length != 2) continue;
       final hybrid = Creature._(speciesById[ids[0]]!, speciesById[ids[1]]!);
       _byParents[{hybrid.shape, hybrid.coat!}.key] = hybrid;
-      _byId[hybrid.id] = hybrid;
     }
   }
 
@@ -62,16 +61,16 @@ class FusionBook {
   }
 
   final _byParents = <String, Creature>{};
-  final _byId = <String, Creature>{};
 
-  Iterable<Creature> get all => _byId.values;
+  Iterable<Creature> get all => _byParents.values;
 
   /// The same two animals give the same result in either order; null for an
   /// animal with itself.
   Creature? fuse(Species a, Species b) => _byParents[{a, b}.key];
 
-  /// Returns null for saved ids that no longer exist.
-  Creature? decode(String id) => _byId[id];
+  /// Accepts the parents in either order, since redrawing a hybrid can change
+  /// which one gives the shape. Returns null for ids that no longer exist.
+  Creature? decode(String id) => _byParents[(id.split('_')..sort()).join('_')];
 }
 
 extension on Set<Species> {
