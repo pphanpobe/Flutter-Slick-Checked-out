@@ -7,7 +7,10 @@ import 'package:animal_fusion/globe/signs.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _swimmers = {'goldfish', 'sealion', 'seaturtle', 'shark', 'orca', 'dolphin', 'crab', 'tortoise', 'komodo', 'penguin'};
+const _swimmers = {
+  'goldfish', 'sealion', 'seaturtle', 'shark', 'orca', 'dolphin', 'crab', 'tortoise', 'komodo', 'penguin', 'narwhal', //
+  'humpback', 'whaleshark', 'manta', 'sailfish', 'lionfish', 'clownfish', 'pufferfish', 'seahorse', 'octopus',
+};
 
 void main() {
   final map = WorldMap(

@@ -4,17 +4,17 @@ import 'dart:typed_data';
 import 'pixels.dart';
 
 /// Body plans the zoo sprites are built from.
-enum Plan { quad, up, bird, swim, low, shell, frog, seal, snake, crab, beetle, moth }
+enum Plan { quad, up, bird, swim, low, shell, frog, seal, snake, crab, beetle, moth, ray, ball, seahorse, octopus }
 
-enum Ears { none, round, point, tuft, flop, side, long, big, fluff }
+enum Ears { none, round, point, tuft, flop, side, long, big, fluff, huge }
 
-enum Tail { none, thin, tuft, long, bush, plume, puff, flat, train }
+enum Tail { none, thin, tuft, long, bush, plume, puff, flat, train, stream }
 
-enum Horns { none, cow, bull, gazelle, ibex, antler, rhino, knob, tri }
+enum Horns { none, cow, bull, gazelle, ibex, antler, rhino, knob, tri, tusk, spear, palm }
 
 enum Beak { none, small, hook, flat, long, pouch, big }
 
-enum Marks { none, stripes, spots, patches, saddle }
+enum Marks { none, stripes, spots, patches, saddle, bands, rump }
 
 /// Colours of the body.
 class Coat {
@@ -109,6 +109,8 @@ class Parts {
     this.collar,
     this.shell,
     this.fin,
+    this.sail,
+    this.cap,
     this.quills,
     this.gills,
     this.claws,
@@ -137,6 +139,12 @@ class Parts {
   final int? collar;
   final int? shell;
   final int? fin;
+
+  /// A tall fin like that of a sailfish.
+  final int? sail;
+
+  /// Bare patch on the crown.
+  final int? cap;
   final int? quills;
   final int? gills;
   final int? claws;
@@ -160,6 +168,8 @@ class Parts {
         collar: other.collar ?? collar,
         shell: other.shell ?? shell,
         fin: other.fin ?? fin,
+        sail: other.sail ?? sail,
+        cap: other.cap ?? cap,
         quills: other.quills ?? quills,
         gills: other.gills ?? gills,
         claws: other.claws ?? claws,
@@ -180,7 +190,7 @@ class Look {
     if (feathered && add.wing == null) {
       add = add.and(Parts(wing: b.color, wingMark: mix(other.face.color ?? b.color, 0xFFFFFFFF, .35)));
     }
-    if (other.plan == Plan.swim) add = add.and(Parts(fin: mix(b.color, ink, .2)));
+    if (other.swims && add.sail == null && add.quills == null) add = add.and(Parts(fin: mix(b.color, ink, .2)));
     // A shell nobody replaced takes on some of the new colour.
     if (shape.plan == Plan.shell && add.shell == null) add = add.and(Parts(shell: mix(shape.parts.shell!, b.color, .55)));
     // Wings already say "bird", so the body keeps some of its own colour.
@@ -225,7 +235,7 @@ class Look {
   final Face face;
   final Parts parts;
 
-  bool get swims => plan == Plan.swim;
+  bool get swims => const {Plan.swim, Plan.ray, Plan.ball, Plan.seahorse}.contains(plan);
 }
 
 const spriteWidth = 40;
@@ -287,6 +297,8 @@ class _Sketch {
         Marks.spots when (x + (y ~/ 3) * 2) % 4 < 2 && y % 3 < 2 && v < .7 => o.coat.mark,
         Marks.patches when (u > -.75 && u < -.05 && v < .3) || (u > .4 && v < -.1) => o.coat.mark,
         Marks.saddle when v < -.05 && u > -.7 => o.coat.mark,
+        Marks.bands when (x + 3) % 9 < 3 && v < .75 => o.coat.mark,
+        Marks.rump when u > .3 && y.isEven => o.coat.mark,
         _ => v > .5 && o.coat.belly != null ? belly : null,
       };
 
@@ -316,6 +328,14 @@ class _Sketch {
         _beetle();
       case Plan.moth:
         _moth();
+      case Plan.ray:
+        _ray();
+      case Plan.ball:
+        _ball();
+      case Plan.seahorse:
+        _seahorse();
+      case Plan.octopus:
+        _octopus();
     }
   }
 
@@ -378,6 +398,14 @@ class _Sketch {
         blob(x - r, y - r + 1.5, 2.6, 2.6, e);
         blob(x + r, y - r + 1.5, 3, 3, e);
         blob(x + r, y - r + 2, 1.4, 1.4, o.face.inner);
+      case Ears.huge:
+        for (final (q, side) in [(x - r + 1, -1), (x + r - 2, 1)]) {
+          for (var j = 0; j < 9; j++) {
+            final wide = j < 2 ? 2 : (j < 7 ? 4 : 3), left = q + side * (8 - j) * .55 - (side < 0 ? 1 : 0);
+            rect(left, y - r - 7 + j, wide, 1, e, j < 3 ? 1 : 0);
+            if (j > 1 && j < 8) rect(left + 1, y - r - 7 + j, 2, 1, o.face.inner);
+          }
+        }
     }
   }
 
@@ -425,6 +453,25 @@ class _Sketch {
           rect(x - 1 - i, y - r + 2 - i, 2, 1, k, 1);
         }
         rect(x - r - 2, y - 1, 1, 3, k, 1);
+      case Horns.tusk:
+        for (var i = 0; i < 11; i++) {
+          rect(x - r + 1 - i * .8, y - 1 - i * .85, 2, 1, i.isEven ? k : mix(k, 0xFF8A7460, .4), 1);
+        }
+      case Horns.spear:
+        for (var i = 0; i < 12; i++) {
+          rect(x + 2 + i * .55, y - r + 1 - i, i > 9 ? 1 : 2, 1, k, i % 3 == 0 ? 1 : 0);
+          rect(x - 1 + i * .5, y - r + 1 - i, 1, 1, k, -1);
+        }
+      case Horns.palm:
+        for (final side in [-1, 1]) {
+          final q = x + (side < 0 ? -1 : 2);
+          rect(q + (side < 0 ? -2 : 0), y - r - 1, 3, 2, k);
+          blob(q + side * 4.4, y - r - 3.4, 3.4, 2.4, k);
+          for (final i in [1.6, 4, 6.4]) {
+            rect(q + side * i, y - r - 7.4, 1, 3, k, 1);
+          }
+          rect(q + side * 7.4, y - r - 4, 1, 1, k, 1);
+        }
     }
   }
 
@@ -485,6 +532,7 @@ class _Sketch {
       rect(x + 1, y - r - 2, 2, 3, p.comb!);
       rect(x - r, y + 3, 2, 3, p.comb!);
     }
+    if (p.cap != null) rect(x - 2.4, y - r - .4, 5, 2, p.cap!);
     if (f.trunk) {
       for (var j = 0; j < 11; j++) {
         rect(x - r - 1 - (j > 8 ? 1 : 0), y + j, 3, 1, headColor, j % 3 == 0 ? -1 : 0);
@@ -543,6 +591,16 @@ class _Sketch {
         rect(x + j * .7, y - 5 + j, 2 + j * .7, 1, p.fin!, j < 3 ? 1 : 0);
       }
     }
+    if (p.sail != null) {
+      final s = p.sail!, ray = mix(s, 0xFF2A1838, .28);
+      for (var i = 0; i < 15; i++) {
+        final u = i / 14, tall = 4 + sin(u * 2.5 + .1) * 8 + (i > 11 ? 2 : 0), foot = y + 2 + (u - .4).abs() * 3;
+        for (var j = 0; j < tall; j++) {
+          dot(x - rx * .75 + i * rx * .12, foot - j, i % 3 == 0 ? ray : s, j > tall - 2 ? 1 : 0);
+          dot(x - rx * .75 + i * rx * .12 + .6, foot - j, i % 3 == 0 ? ray : s, j > tall - 2 ? 1 : 0);
+        }
+      }
+    }
     if (p.quills != null) {
       for (var i = 0; i < 8; i++) {
         final lean = (i - 1) * .55;
@@ -584,6 +642,12 @@ class _Sketch {
         blob(x + 3.4, y + 3, 4, 2.2, tip ?? c, (a, b, u, v) => (a + b) % 3 == 0 ? mix(tip ?? c, ink, .35) : null);
       case Tail.train:
         break; // drawn behind the body
+      case Tail.stream:
+        for (var i = 0; i < 15; i++) {
+          final drop = min(i * .75, floor - 3 - y);
+          rect(x - 3 + i * .95, y - 1 + drop, 2, i > 11 ? 1 : 2, i > 9 ? tip ?? c : c, i.isEven ? 1 : 0);
+          if (i < 12) rect(x - 3 + i * .8, y + 2 + min(drop, floor - 5 - y), 2, 1, tip ?? c);
+        }
     }
   }
 
@@ -613,6 +677,9 @@ class _Sketch {
   void _leg(num x, bool far, bool lifted) {
     final b = o.build, up = lifted ? 1 : 0;
     rect(x, floor - b.leg - up, b.thick, b.leg, o.coat.legs ?? c, far ? -1 : 0);
+    for (var y = 0; o.coat.marks == Marks.rump && y < b.leg - 2; y += 2) {
+      rect(x, floor - b.leg - up + y, b.thick, 1, y < b.leg / 2 ? mix(o.coat.legs ?? c, c, .85) : o.coat.mark, far ? -1 : 0);
+    }
     if (o.coat.foot != null && !far) rect(x, floor - 1 - up, b.thick, 1, o.coat.foot!);
   }
 
@@ -728,9 +795,9 @@ class _Sketch {
 
   /// [_back] without the wings.
   void _back0(num x, num y, double rx) {
-    if (p.shell == null && p.fin == null && p.quills == null && p.hump == null) return;
+    if (p.shell == null && p.fin == null && p.sail == null && p.quills == null && p.hump == null) return;
     final sketch = _Sketch(
-        Look(o.plan, o.coat, parts: Parts(shell: p.shell, fin: p.fin, quills: p.quills, hump: p.hump)), step);
+        Look(o.plan, o.coat, parts: Parts(shell: p.shell, fin: p.fin, sail: p.sail, quills: p.quills, hump: p.hump)), step);
     sketch._back(x, y, rx);
     for (var i = 0; i < _color.length; i++) {
       if (sketch._color[i] == 0) continue;
@@ -783,6 +850,7 @@ class _Sketch {
     _ears(x, y, r);
     _horns(x, y, r);
     if (p.comb != null) rect(x - 1, y - r - 2, 3, 3, p.comb!);
+    if (p.cap != null) rect(x - 1.6, y - r - .4, 4, 2, p.cap!);
     _beak(x, y, r);
     if (o.face.mask != null) rect(x - 1, y - 2, 3, 3, o.face.mask!, -1);
   }
@@ -977,7 +1045,7 @@ class _Sketch {
     blob(26 - flap, y - 4.5, 4 - flap, 4.4, b);
     blob(24.5 - flap, y + 6.5, 5.4 - flap, 5, a, paint);
     blob(24.5 - flap, y + 6.5, 2.6 - flap, 2.4, b);
-    if (p.shell != null || p.quills != null || p.fin != null) _back0(20, y + 2, 5);
+    if (p.shell != null || p.quills != null || p.fin != null || p.sail != null) _back0(20, y + 2, 5);
     blob(17, y + 4, 2.2, 7, o.coat.legs ?? mix(c, ink, .55));
     _tail(19, y + 9);
     if (p.mane != null) blob(16.4, y - 4, 4.4, 4.4, p.mane!);
@@ -989,5 +1057,125 @@ class _Sketch {
     _headBits(15.6, y - 4, 2.6);
     rect(14, y - 5, 1, 2, _eye);
     _claws(11, y + 3);
+  }
+
+  /// A manta, seen from the front with its wings spread.
+  void _ray() {
+    final beat = step == 1 ? -.12 : (step == 2 ? .2 : 0.0), y = floor - 13;
+    const cx = 20;
+    _train(cx + 1, y);
+    if (p.tail == Tail.none || p.tail == Tail.train) {
+      for (var i = 0; i < 9; i++) {
+        rect(cx + 4 + i, y - 4 - i * .7, i < 4 ? 2 : 1, 1, c, -1);
+      }
+    } else {
+      _tail(cx + 6, y - 3);
+    }
+    for (var i = -17; i <= 17; i++) {
+      final u = i.abs() / 17, half = 6.4 * pow(1 - u, .75) + .6, mid = y - 5 * u * u + (u * u) * beat * 40;
+      for (var j = -half; j <= half; j++) {
+        final low = j > half * .35;
+        dot(cx + i, mid + j, low ? belly : coat(cx + i, (mid + j).round(), i / 17, j / half * .5) ?? c, j < -half * .4 ? 1 : (low && u > .5 ? -1 : 0));
+      }
+    }
+    _back(cx, y - 5, 6);
+    if (p.mane != null) blob(cx, y, 6, 6, p.mane!);
+    blob(cx, y + 1.4, 5, 4.4, headColor);
+    for (final side in [-1, 1]) {
+      rect(cx + side * 5 - (side > 0 ? 1 : 0), y + 3, 2, 5, headColor, side < 0 ? 0 : -1);
+      rect(cx + side * 5 - (side > 0 ? 1 : 0), y + 1, 1, 2, _eye);
+    }
+    rect(cx - 3, y + 4, 7, 2, mix(belly, 0xFF2A1838, .55));
+    _ears(cx, y, 4);
+    _horns(cx, y, 4);
+    _claws(cx - 12, y + 7);
+  }
+
+  /// A puffed-up fish.
+  void _ball() {
+    final flick = step > 0 ? 1 : 0, y = floor - 11;
+    const cx = 18;
+    _train(24, y);
+    if (p.tail == Tail.none || p.tail == Tail.train) {
+      rect(27, y - 1, 4, 3, c, -1);
+      blob(32, y - 1 + flick, 2.4, 4, p.fan ?? c);
+    } else {
+      _tail(29, y);
+    }
+    if (p.mane != null) blob(cx - 1, y, 11, 10.4, p.mane!);
+    for (var i = 0; i < 18; i++) {
+      final a = 2 * pi * i / 18;
+      if (cos(a) > .9) continue;
+      for (var j = 0; j < 3; j++) {
+        dot(cx + cos(a) * (9.6 + j), y + sin(a) * (8.4 + j), p.quills ?? dark, j == 2 ? 1 : 0);
+      }
+    }
+    blob(cx, y, 9.6, 8.6, c, (a, b, u, v) => v > .3 ? belly : coat(a, b, u, v));
+    if (p.shell != null || p.fin != null || p.sail != null || p.hump != null) _back0(cx + 2, y - 7, 6);
+    blob(23, y + 2 + flick, 2.4, 2, p.fan ?? mix(c, _white, .35));
+    blob(12.4, y - 2, 2.4, 2.4, _white);
+    rect(11, y - 3, 2, 3, _eye);
+    rect(7, y + 2, 3, 2, mix(c, 0xFFE4607A, .5));
+    _headBits(13, y - 4, 4);
+    _claws(8, y + 9);
+  }
+
+  void _seahorse() {
+    final sway = step == 1 ? 1 : 0;
+    _train(24, floor - 14);
+    // the tail curls forward under the body
+    for (var i = 0; i < 22; i++) {
+      final a = i < 9 ? 0.0 : (i - 9) * .42, down = min(i, 9);
+      final x = 20 - down * .1 - sin(a) * 3.6, y = floor - 11 + down - (1 - cos(a)) * 2.6;
+      final r = i < 9 ? 2.5 - i * .1 : max(.8, 1.7 - (i - 9) * .08);
+      blob(x, y - 1, r, r, i % 3 == 0 ? dark : c);
+    }
+    blob(20, floor - 16, 5, 6.6, c, (a, b, u, v) => u < -.25 ? belly : (b % 3 == 0 ? dark : coat(a, b, u, v)));
+    for (var j = 0; j < 5; j++) {
+      rect(24 + (j - 2).abs() * -.6, floor - 19 + j * 2, 2, 1, p.crest ?? dark);
+    }
+    blob(26.4, floor - 15 + sway, 2.4, 2.8, p.fan ?? mix(c, _white, .4));
+    _back(22, floor - 19, 5);
+    for (var j = 0; j < 7; j++) {
+      rect(17.4 - j * .25, floor - 27 + j, 4, 1, c, j.isEven ? 1 : 0);
+    }
+    if (p.mane != null) blob(17, floor - 27, 6, 5.4, p.mane!);
+    blob(15.6, floor - 28, 4, 3.6, headColor);
+    rect(7, floor - 28, 6, 2, headColor, 1);
+    rect(6, floor - 29, 2, 4, headColor);
+    for (final (x, y) in const [(14, 33), (17, 33), (19, 31)]) {
+      rect(x, floor - y, 1, 2, p.crest ?? dark, 1);
+    }
+    _headBits(15.6, floor - 28, 3.4);
+    rect(14, floor - 29, 1, 2, _eye);
+    _claws(10, floor - 13);
+  }
+
+  void _octopus() {
+    _train(20, floor - 13);
+    _tail(28, floor - 6);
+    for (final (side, i, reach) in [for (final s in [-1, 1]) for (final (n, r) in const [(0, 13), (1, 9), (2, 5), (3, 2)]) (s, n, r)]) {
+      final lift = (i + (side > 0 ? 1 : 0)).isEven == (step == 1) && step > 0 ? 1 : 0;
+      for (var j = 0; j <= 10; j++) {
+        final u = j / 10, x = 20 + side * (2 + reach * u), y = floor - 9 + 8 * sin(u * 1.5) - lift;
+        rect(x - 1, y, u > .8 ? 2 : 3, 2, c, i.isEven ? 0 : -1);
+        if (j.isOdd) dot(x, y + 1, belly);
+      }
+      rect(20 + side * (3 + reach) - 1, floor - 3 - lift, 2, 2, c, 1);
+    }
+    if (p.mane != null) blob(20, floor - 15, 10, 10, p.mane!);
+    blob(20, floor - 18, 8, 9, c, (a, b, u, v) => v > .7 ? null : coat(a, b, u, v));
+    blob(20, floor - 11, 6.4, 4, c);
+    _back(21, floor - 25, 6);
+    for (final x in [16, 23]) {
+      blob(x + .5, floor - 13, 2, 2.2, _white);
+      rect(x, floor - 14, 1, 3, _eye);
+    }
+    rect(19, floor - 10, 3, 1, dark);
+    _ears(20, floor - 21, 5);
+    _horns(20, floor - 22, 4);
+    if (p.comb != null) rect(19, floor - 29, 3, 3, p.comb!);
+    if (p.cap != null) rect(17, floor - 27, 6, 2, p.cap!);
+    _claws(6, floor - 9);
   }
 }

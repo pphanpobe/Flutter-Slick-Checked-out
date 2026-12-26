@@ -8,9 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final book = FusionBook(File('assets/pairs.txt').readAsStringSync());
 
-  test('there are 100 species', () {
-    expect(allSpecies.length, 100);
-    expect(speciesById.length, 100);
+  test('there are 120 species', () {
+    expect(allSpecies.length, 120);
+    expect(speciesById.length, 120);
   });
 
   test('every animal and hybrid has artwork, and no artwork is unused', () {
@@ -53,7 +53,7 @@ void main() {
         expect(book.fuse(a, b), a == b ? isNull : isNotNull, reason: '${a.id}+${b.id}');
       }
     }
-    expect(book.all.length, 4950);
+    expect(book.all.length, 7140);
   });
 
   test('saved hybrids survive a redraw that swaps their parents', () {

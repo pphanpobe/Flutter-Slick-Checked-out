@@ -90,9 +90,15 @@ const _specialHomes = {
   'tortoise': {Zone.savanna},
   'triceratops': {Zone.jungle, Zone.forest},
   'beaver': {Zone.lake, Zone.forest},
+  'moose': {Zone.snow, Zone.forest},
+  'hoopoe': {Zone.savanna, Zone.farm},
+  'tapir': {Zone.jungle, Zone.lake},
 };
 
-const _seaAnimals = {'goldfish', 'shark', 'orca', 'dolphin'};
+const _seaAnimals = {
+  'goldfish', 'shark', 'orca', 'dolphin', 'narwhal', 'humpback', 'whaleshark', 'manta', 'sailfish', 'lionfish', //
+  'clownfish', 'pufferfish', 'seahorse', 'octopus', 'bettafish',
+};
 
 extension ZooCreature on Creature {
   /// Zones this animal likes; a hybrid likes those of both parents.

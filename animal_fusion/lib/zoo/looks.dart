@@ -114,6 +114,27 @@ const looks = <String, Look>{
   'shark': Look(Plan.swim, Coat(0xFF7C92A8, belly: 0xFFF2F4F4), build: Build(drop: 4), parts: Parts(fin: 0xFF64798F)),
   'orca': Look(Plan.swim, Coat(0xFF37364E, belly: 0xFFFBFAF6), face: Face(disc: 0xFFFBFAF6)),
   'dolphin': Look(Plan.swim, Coat(0xFF6FA0D4, belly: 0xFFE8F1F6), face: Face(beak: Beak.small, bill: 0xFF8CB4DC)),
+  'narwhal': Look(Plan.swim, Coat(0xFF8E9BB0, belly: 0xFFF2F1EA, marks: Marks.spots, mark: 0xFF6E7A92), build: Build(drop: 1), parts: Parts(horns: Horns.tusk, horn: 0xFFF6EBCF)),
+  'humpback': Look(Plan.swim, Coat(0xFF3F5878, belly: 0xFFDDE6EC), parts: Parts(fin: 0xFF31465F)),
+  'whaleshark': Look(Plan.swim, Coat(0xFF46688C, belly: 0xFFE6EEF0, marks: Marks.spots, mark: 0xFFE4EEF4), parts: Parts(fin: 0xFF35506E)),
+  'manta': Look(Plan.ray, Coat(0xFF3E5A78, belly: 0xFFF0F2F0)),
+  'sailfish': Look(Plan.swim, Coat(0xFF3E78B8, belly: 0xFFF2E6B8), build: Build(drop: 3), face: Face(beak: Beak.long, bill: 0xFF5A7894), parts: Parts(sail: 0xFF2F5AA8, fan: 0xFF2F5AA8)),
+  'lionfish': Look(Plan.swim, Coat(0xFFFAEBDC, marks: Marks.stripes, mark: 0xFFC2402F, belly: 0xFFF2C8B0), build: Build(drop: 3), parts: Parts(sail: 0xFFE07A5C, fan: 0xFFE07A5C)),
+  'clownfish': Look(Plan.swim, Coat(0xFFF5822A, belly: 0xFFFFB05A, marks: Marks.bands, mark: _white), build: Build(drop: 4), parts: Parts(fan: 0xFFF5822A)),
+  'pufferfish': Look(Plan.ball, Coat(0xFFF2CE3C, belly: 0xFFFFF6D2, marks: Marks.spots, mark: 0xFFB08A24), parts: Parts(quills: 0xFFC89A2A, fan: 0xFFB8C85A)),
+  'seahorse': Look(Plan.seahorse, Coat(0xFFF5BE34, belly: 0xFFFFE79A), parts: Parts(crest: 0xFFD8872A)),
+  'octopus': Look(Plan.octopus, Coat(0xFFE0503F, belly: 0xFFFFC2A8)),
+  'bettafish': Look(Plan.swim, Coat(0xFF3A63D0, belly: 0xFF5A8CF0), build: Build(drop: 4), parts: Parts(sail: 0xFFD8344C, fan: 0xFFD8344C)),
+  'crane': Look(Plan.bird, Coat(0xFFFAF8F4, foot: 0xFF4A4452), build: Build(size: .92, leg: 8, neck: 7, head: 2.8), face: Face(color: _white, ear: _black, beak: Beak.small, bill: 0xFFB8AC90), parts: Parts(cap: 0xFFE2342C, fan: _black)),
+  // national animals of the other zones
+  'oryx': Look(Plan.quad, Coat(0xFFFAF5E8, legs: 0xFF6A4E40), build: Build(leg: 6, neck: 1, head: 3.8), face: Face(ears: Ears.side, brow: 0xFF6A4E40, snout: 0xFF6A4E40, cheek: 0xFF6A4E40), parts: Parts(horns: Horns.spear, horn: 0xFF4A3E48, tail: Tail.tuft)),
+  'fennec': Look(Plan.quad, Coat(0xFFF0CC90, belly: _white, legs: _cream), build: Build(size: .74, leg: 4, head: 4), face: Face(ears: Ears.huge, inner: 0xFFF6BCA8, snout: _white, long: 2.2), parts: Parts(tail: Tail.bush, tailTip: 0xFF5A4644)),
+  'hoopoe': Look(Plan.bird, Coat(0xFFE8A05C, foot: 0xFF6A5A5A), build: Build(size: .8, leg: 3, head: 3.2), face: Face(beak: Beak.long, bill: 0xFF4A4058), parts: Parts(crest: 0xFFF07A28, wing: _black, wingMark: _white, fan: _black)),
+  'tapir': Look(Plan.quad, Coat(0xFF474656, marks: Marks.saddle, mark: 0xFFF6F2E8), build: Build(size: 1.08, thick: 4, leg: 4, drop: 1), face: Face(ears: Ears.round, snout: 0xFF5E5C6E, long: 4, deep: 1.8), parts: Parts(tail: Tail.puff, tailTip: 0xFF474656)),
+  'okapi': Look(Plan.quad, Coat(0xFF7A4434, legs: 0xFFF6EBDA, marks: Marks.rump, mark: 0xFFFAF2E4), build: Build(leg: 7, neck: 4, head: 3.6), face: Face(ears: Ears.side, snout: 0xFFE8D4C4), parts: Parts(horns: Horns.knob, tail: Tail.thin)),
+  'quetzal': Look(Plan.bird, Coat(0xFF22A86A, belly: 0xFFE23C3C, foot: 0xFF6A5A5A), build: Build(size: .82, leg: 4, head: 3.4), face: Face(beak: Beak.small, bill: 0xFFF6C84A), parts: Parts(crest: 0xFF3CD088, tail: Tail.stream, tailTip: 0xFF2FC6A0)),
+  'moose': Look(Plan.quad, Coat(0xFF7A5844, legs: 0xFFB8A08C), build: Build(size: 1.12, leg: 7, head: 4), face: Face(ears: Ears.side, snout: 0xFF9A7A64, long: 4, deep: 2.4), parts: Parts(horns: Horns.palm, horn: 0xFFD8B888, hump: 0xFF6A4A3A, tail: Tail.puff)),
+  'kiwi': Look(Plan.bird, Coat(0xFF9A7450, foot: 0xFFD8B090), build: Build(size: .94, leg: 4, head: 3.2, drop: 0), face: Face(beak: Beak.long, bill: 0xFFF0DCC0)),
 };
 
 const _eye = 0xFF2C1F3D;
