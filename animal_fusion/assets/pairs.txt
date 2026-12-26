@@ -1,3 +1,4 @@
+arcticfox_cheetah
 arcticfox_chihuahua
 arcticfox_cockatoo
 arcticfox_corgi
@@ -6,6 +7,7 @@ arcticfox_elephant
 arcticfox_flamingo
 arcticfox_frog
 arcticfox_hamster
+arcticfox_hen
 arcticfox_hornbill
 arcticfox_husky
 arcticfox_jaguar
@@ -17,7 +19,6 @@ arcticfox_pug
 arcticfox_rooster
 arcticfox_samoyed
 arcticfox_shepherd
-arcticfox_sloth
 arcticfox_squirrel
 arcticfox_tabby
 arcticfox_toucan
@@ -140,6 +141,7 @@ baboon_flamingo
 baboon_fox
 baboon_frog
 baboon_giraffe
+baboon_golden
 baboon_goldfish
 baboon_gorilla
 baboon_guineapig
@@ -154,6 +156,7 @@ baboon_komodo
 baboon_ladybug
 baboon_lemur
 baboon_lion
+baboon_lynx
 baboon_macaw
 baboon_meerkat
 baboon_orca
@@ -163,10 +166,10 @@ baboon_pelican
 baboon_penguin
 baboon_persian
 baboon_porcupine
+baboon_rabbit
 baboon_rooster
 baboon_samoyed
 baboon_seaturtle
-baboon_shepherd
 baboon_siamese
 baboon_skunk
 baboon_snowleopard
@@ -202,7 +205,6 @@ bear_giraffe
 bear_golden
 bear_gorilla
 bear_guineapig
-bear_hamster
 bear_horse
 bear_husky
 bear_hyena
@@ -265,7 +267,6 @@ beaver_gazelle
 beaver_giraffe
 beaver_golden
 beaver_goldfish
-beaver_goose
 beaver_gorilla
 beaver_guineapig
 beaver_hamster
@@ -348,7 +349,6 @@ bison_hamster
 bison_hornbill
 bison_husky
 bison_iguana
-bison_kangaroo
 bison_ladybug
 bison_leopard
 bison_lion
@@ -484,6 +484,7 @@ buffalo_ibex
 buffalo_iguana
 buffalo_lemur
 buffalo_leopard
+buffalo_lion
 buffalo_llama
 buffalo_macaw
 buffalo_ostrich
@@ -529,7 +530,6 @@ butterfly_elephant
 butterfly_flamingo
 butterfly_fox
 butterfly_frog
-butterfly_gazelle
 butterfly_giraffe
 butterfly_goldfish
 butterfly_goose
@@ -558,9 +558,7 @@ butterfly_redpanda
 butterfly_rhino
 butterfly_rooster
 butterfly_sealion
-butterfly_seaturtle
 butterfly_sheep
-butterfly_siamese
 butterfly_skunk
 butterfly_snowleopard
 butterfly_swan
@@ -682,7 +680,6 @@ chameleon_toucan
 chameleon_triceratops
 chameleon_vulture
 chameleon_wolf
-cheetah_arcticfox
 cheetah_axolotl
 cheetah_baboon
 cheetah_bear
@@ -723,7 +720,6 @@ cheetah_lion
 cheetah_llama
 cheetah_lynx
 cheetah_macaw
-cheetah_meerkat
 cheetah_ostrich
 cheetah_owl
 cheetah_panda
@@ -756,6 +752,7 @@ chihuahua_axolotl
 chihuahua_butterfly
 chihuahua_chimp
 chihuahua_cockatoo
+chihuahua_deer
 chihuahua_eagle
 chihuahua_flamingo
 chihuahua_frog
@@ -785,6 +782,7 @@ chihuahua_tabby
 chihuahua_tortoise
 chihuahua_toucan
 chihuahua_triceratops
+chihuahua_vulture
 chimp_arcticfox
 chimp_armadillo
 chimp_axolotl
@@ -879,7 +877,6 @@ cobra_horse
 cobra_hummingbird
 cobra_husky
 cobra_hyena
-cobra_ibex
 cobra_kangaroo
 cobra_koala
 cobra_komodo
@@ -984,7 +981,6 @@ cow_cobra
 cow_cockatoo
 cow_dalmatian
 cow_deer
-cow_elephant
 cow_flamingo
 cow_fox
 cow_frog
@@ -1087,7 +1083,6 @@ crocodile_golden
 crocodile_goldfish
 crocodile_goose
 crocodile_guineapig
-crocodile_hamster
 crocodile_horse
 crocodile_husky
 crocodile_hyena
@@ -1112,7 +1107,6 @@ crocodile_snowleopard
 crocodile_squirrel
 crocodile_swan
 crocodile_tiger
-crocodile_tortoise
 crocodile_toucan
 crocodile_triceratops
 crocodile_vulture
@@ -1179,7 +1173,6 @@ deer_baboon
 deer_bison
 deer_butterfly
 deer_chameleon
-deer_chihuahua
 deer_corgi
 deer_crocodile
 deer_eagle
@@ -1199,7 +1192,6 @@ deer_macaw
 deer_peacock
 deer_pelican
 deer_persian
-deer_porcupine
 deer_pug
 deer_rabbit
 deer_rooster
@@ -1277,7 +1269,6 @@ dolphin_tabby
 dolphin_tiger
 dolphin_tortoise
 dolphin_toucan
-dolphin_triceratops
 dolphin_vulture
 dolphin_warthog
 dolphin_wolf
@@ -1383,6 +1374,7 @@ elephant_chihuahua
 elephant_cobra
 elephant_cockatoo
 elephant_corgi
+elephant_cow
 elephant_crab
 elephant_dalmatian
 elephant_deer
@@ -1413,6 +1405,7 @@ elephant_persian
 elephant_polarbear
 elephant_porcupine
 elephant_pug
+elephant_redpanda
 elephant_rooster
 elephant_samoyed
 elephant_shepherd
@@ -1421,6 +1414,7 @@ elephant_squirrel
 elephant_tiger
 elephant_toucan
 elephant_vulture
+elephant_wolf
 elephant_zebra
 flamingo_bear
 flamingo_corgi
@@ -1440,6 +1434,7 @@ fox_chihuahua
 fox_chimp
 fox_frog
 fox_golden
+fox_goldfish
 fox_guineapig
 fox_hamster
 fox_hippo
@@ -1496,6 +1491,7 @@ gazelle_bear
 gazelle_bison
 gazelle_boar
 gazelle_buffalo
+gazelle_butterfly
 gazelle_camel
 gazelle_chameleon
 gazelle_chihuahua
@@ -1555,6 +1551,7 @@ gazelle_shepherd
 gazelle_siamese
 gazelle_skunk
 gazelle_sloth
+gazelle_snowleopard
 gazelle_squirrel
 gazelle_tabby
 gazelle_tiger
@@ -1601,9 +1598,9 @@ giraffe_tabby
 giraffe_tortoise
 giraffe_toucan
 giraffe_vulture
+giraffe_warthog
 giraffe_wolf
 golden_arcticfox
-golden_baboon
 golden_butterfly
 golden_chihuahua
 golden_chimp
@@ -1615,17 +1612,18 @@ golden_flamingo
 golden_frog
 golden_guineapig
 golden_hamster
+golden_horse
 golden_hummingbird
 golden_husky
 golden_jaguar
 golden_komodo
 golden_lemur
+golden_lion
 golden_macaw
 golden_ostrich
 golden_persian
 golden_poodle
 golden_pug
-golden_samoyed
 golden_seaturtle
 golden_shark
 golden_shepherd
@@ -1640,7 +1638,6 @@ goldfish_corgi
 goldfish_crab
 goldfish_deer
 goldfish_eagle
-goldfish_fox
 goldfish_giraffe
 goldfish_golden
 goldfish_gorilla
@@ -1665,6 +1662,7 @@ goldfish_tiger
 goose_arcticfox
 goose_baboon
 goose_bear
+goose_beaver
 goose_bison
 goose_buffalo
 goose_chameleon
@@ -1711,7 +1709,6 @@ goose_swan
 goose_tabby
 goose_tiger
 goose_toucan
-goose_vulture
 goose_wolf
 goose_zebra
 gorilla_arcticfox
@@ -1770,7 +1767,6 @@ gorilla_shepherd
 gorilla_siamese
 gorilla_skunk
 gorilla_sloth
-gorilla_squirrel
 gorilla_tabby
 gorilla_tiger
 gorilla_tortoise
@@ -1812,6 +1808,7 @@ guineapig_porcupine
 guineapig_redpanda
 guineapig_rooster
 guineapig_seaturtle
+guineapig_shepherd
 guineapig_skunk
 guineapig_snowleopard
 guineapig_squirrel
@@ -1822,16 +1819,19 @@ guineapig_toucan
 guineapig_triceratops
 guineapig_vulture
 hamster_axolotl
+hamster_bear
 hamster_chameleon
 hamster_cobra
 hamster_cockatoo
 hamster_crab
+hamster_crocodile
 hamster_eagle
 hamster_flamingo
 hamster_frog
 hamster_goldfish
 hamster_goose
 hamster_guineapig
+hamster_hen
 hamster_hornbill
 hamster_iguana
 hamster_komodo
@@ -1855,7 +1855,6 @@ hamster_tiger
 hamster_tortoise
 hamster_toucan
 hamster_triceratops
-hen_arcticfox
 hen_axolotl
 hen_baboon
 hen_bear
@@ -1881,7 +1880,6 @@ hen_golden
 hen_goldfish
 hen_goose
 hen_guineapig
-hen_hamster
 hen_hornbill
 hen_horse
 hen_hummingbird
@@ -1965,7 +1963,6 @@ hippo_komodo
 hippo_ladybug
 hippo_lemur
 hippo_leopard
-hippo_lion
 hippo_llama
 hippo_lynx
 hippo_macaw
@@ -2044,7 +2041,6 @@ horse_eagle
 horse_flamingo
 horse_fox
 horse_giraffe
-horse_golden
 horse_guineapig
 horse_hamster
 horse_hummingbird
@@ -2151,6 +2147,7 @@ husky_snowleopard
 husky_squirrel
 husky_tabby
 husky_tiger
+husky_warthog
 hyena_arcticfox
 hyena_axolotl
 hyena_bison
@@ -2204,6 +2201,7 @@ ibex_bison
 ibex_butterfly
 ibex_chihuahua
 ibex_chimp
+ibex_cobra
 ibex_corgi
 ibex_dalmatian
 ibex_eagle
@@ -2231,7 +2229,6 @@ ibex_redpanda
 ibex_rooster
 ibex_seaturtle
 ibex_shark
-ibex_shepherd
 ibex_siamese
 ibex_skunk
 ibex_snowleopard
@@ -2268,6 +2265,7 @@ iguana_owl
 iguana_peacock
 iguana_pelican
 iguana_persian
+iguana_platypus
 iguana_rooster
 iguana_samoyed
 iguana_seaturtle
@@ -2321,6 +2319,7 @@ jaguar_macaw
 jaguar_meerkat
 jaguar_orangutan
 jaguar_orca
+jaguar_ostrich
 jaguar_owl
 jaguar_panda
 jaguar_peacock
@@ -2352,6 +2351,7 @@ kangaroo_arcticfox
 kangaroo_armadillo
 kangaroo_axolotl
 kangaroo_baboon
+kangaroo_bison
 kangaroo_buffalo
 kangaroo_butterfly
 kangaroo_camel
@@ -2407,7 +2407,6 @@ kangaroo_poodle
 kangaroo_porcupine
 kangaroo_pug
 kangaroo_rabbit
-kangaroo_samoyed
 kangaroo_sealion
 kangaroo_seaturtle
 kangaroo_sheep
@@ -2495,7 +2494,6 @@ koala_sheep
 koala_shepherd
 koala_siamese
 koala_skunk
-koala_sloth
 koala_snowleopard
 koala_squirrel
 koala_swan
@@ -2503,7 +2501,6 @@ koala_tabby
 koala_tiger
 koala_tortoise
 koala_toucan
-koala_triceratops
 koala_vulture
 koala_wolf
 koala_zebra
@@ -2730,7 +2727,6 @@ leopard_wolf
 leopard_zebra
 lion_arcticfox
 lion_boar
-lion_buffalo
 lion_butterfly
 lion_camel
 lion_chihuahua
@@ -2739,7 +2735,7 @@ lion_crocodile
 lion_duck
 lion_fox
 lion_gazelle
-lion_golden
+lion_hippo
 lion_horse
 lion_husky
 lion_hyena
@@ -2757,6 +2753,7 @@ lion_samoyed
 lion_sheep
 lion_shepherd
 lion_squirrel
+lion_warthog
 llama_arcticfox
 llama_armadillo
 llama_axolotl
@@ -2835,12 +2832,10 @@ llama_tortoise
 llama_toucan
 llama_triceratops
 llama_vulture
-llama_warthog
 llama_wolf
 llama_zebra
 lynx_arcticfox
 lynx_axolotl
-lynx_baboon
 lynx_bear
 lynx_bison
 lynx_buffalo
@@ -2874,7 +2869,6 @@ lynx_pelican
 lynx_persian
 lynx_polarbear
 lynx_porcupine
-lynx_pug
 lynx_rabbit
 lynx_redpanda
 lynx_rooster
@@ -2886,6 +2880,7 @@ lynx_siamese
 lynx_skunk
 lynx_snowleopard
 lynx_squirrel
+lynx_swan
 lynx_tabby
 lynx_tiger
 lynx_tortoise
@@ -2899,6 +2894,7 @@ macaw_hornbill
 macaw_hummingbird
 macaw_lemur
 macaw_lynx
+macaw_peacock
 macaw_pelican
 macaw_rhino
 macaw_samoyed
@@ -2912,6 +2908,7 @@ meerkat_armadillo
 meerkat_axolotl
 meerkat_buffalo
 meerkat_chameleon
+meerkat_cheetah
 meerkat_chihuahua
 meerkat_cobra
 meerkat_cockatoo
@@ -3089,7 +3086,6 @@ orca_shepherd
 orca_siamese
 orca_skunk
 orca_squirrel
-orca_tabby
 orca_tortoise
 orca_toucan
 orca_triceratops
@@ -3119,7 +3115,6 @@ ostrich_horse
 ostrich_hummingbird
 ostrich_hyena
 ostrich_ibex
-ostrich_jaguar
 ostrich_ladybug
 ostrich_lion
 ostrich_lynx
@@ -3212,6 +3207,7 @@ otter_seaturtle
 otter_shark
 otter_sheep
 otter_shepherd
+otter_sloth
 otter_snowleopard
 otter_squirrel
 otter_swan
@@ -3262,6 +3258,7 @@ owl_redpanda
 owl_rhino
 owl_rooster
 owl_samoyed
+owl_shark
 owl_shepherd
 owl_snowleopard
 owl_swan
@@ -3346,7 +3343,6 @@ peacock_hornbill
 peacock_hummingbird
 peacock_ladybug
 peacock_lion
-peacock_macaw
 peacock_orangutan
 peacock_owl
 peacock_pelican
@@ -3580,7 +3576,6 @@ platypus_horse
 platypus_hummingbird
 platypus_husky
 platypus_ibex
-platypus_iguana
 platypus_jaguar
 platypus_koala
 platypus_komodo
@@ -3725,6 +3720,7 @@ porcupine_cobra
 porcupine_cockatoo
 porcupine_corgi
 porcupine_crab
+porcupine_deer
 porcupine_eagle
 porcupine_flamingo
 porcupine_fox
@@ -3776,6 +3772,7 @@ pug_iguana
 pug_jaguar
 pug_komodo
 pug_ladybug
+pug_lynx
 pug_macaw
 pug_meerkat
 pug_orca
@@ -3799,7 +3796,6 @@ pug_vulture
 rabbit_arcticfox
 rabbit_armadillo
 rabbit_axolotl
-rabbit_baboon
 rabbit_beaver
 rabbit_buffalo
 rabbit_chameleon
@@ -3857,7 +3853,6 @@ redpanda_cow
 redpanda_crocodile
 redpanda_deer
 redpanda_eagle
-redpanda_elephant
 redpanda_flamingo
 redpanda_frog
 redpanda_golden
@@ -3883,7 +3878,6 @@ redpanda_squirrel
 redpanda_tabby
 redpanda_tiger
 redpanda_tortoise
-redpanda_triceratops
 redpanda_vulture
 rhino_arcticfox
 rhino_armadillo
@@ -3982,17 +3976,20 @@ rooster_tiger
 rooster_toucan
 rooster_vulture
 rooster_wolf
+rooster_zebra
 samoyed_butterfly
 samoyed_chameleon
 samoyed_duck
 samoyed_eagle
 samoyed_flamingo
 samoyed_gazelle
+samoyed_golden
 samoyed_guineapig
 samoyed_hamster
 samoyed_hornbill
 samoyed_ibex
 samoyed_jaguar
+samoyed_kangaroo
 samoyed_komodo
 samoyed_persian
 samoyed_rooster
@@ -4079,6 +4076,7 @@ sealion_warthog
 sealion_wolf
 sealion_zebra
 seaturtle_arcticfox
+seaturtle_butterfly
 seaturtle_cockatoo
 seaturtle_cow
 seaturtle_dalmatian
@@ -4141,7 +4139,6 @@ shark_macaw
 shark_meerkat
 shark_orca
 shark_ostrich
-shark_owl
 shark_panda
 shark_pelican
 shark_polarbear
@@ -4226,6 +4223,7 @@ sheep_tortoise
 sheep_toucan
 sheep_triceratops
 sheep_zebra
+shepherd_baboon
 shepherd_butterfly
 shepherd_chameleon
 shepherd_cobra
@@ -4236,9 +4234,9 @@ shepherd_duck
 shepherd_eagle
 shepherd_giraffe
 shepherd_goose
-shepherd_guineapig
 shepherd_hamster
 shepherd_hummingbird
+shepherd_ibex
 shepherd_macaw
 shepherd_orangutan
 shepherd_pelican
@@ -4255,6 +4253,7 @@ siamese_arcticfox
 siamese_armadillo
 siamese_axolotl
 siamese_beaver
+siamese_butterfly
 siamese_chameleon
 siamese_chihuahua
 siamese_cobra
@@ -4361,6 +4360,7 @@ skunk_toucan
 skunk_triceratops
 skunk_vulture
 skunk_wolf
+sloth_arcticfox
 sloth_armadillo
 sloth_axolotl
 sloth_baboon
@@ -4398,6 +4398,7 @@ sloth_husky
 sloth_ibex
 sloth_iguana
 sloth_jaguar
+sloth_koala
 sloth_komodo
 sloth_ladybug
 sloth_lemur
@@ -4408,7 +4409,6 @@ sloth_macaw
 sloth_meerkat
 sloth_orca
 sloth_ostrich
-sloth_otter
 sloth_owl
 sloth_panda
 sloth_peacock
@@ -4455,7 +4455,6 @@ snowleopard_eagle
 snowleopard_flamingo
 snowleopard_fox
 snowleopard_frog
-snowleopard_gazelle
 snowleopard_giraffe
 snowleopard_golden
 snowleopard_goldfish
@@ -4496,6 +4495,7 @@ squirrel_fox
 squirrel_frog
 squirrel_goldfish
 squirrel_goose
+squirrel_gorilla
 squirrel_hornbill
 squirrel_hummingbird
 squirrel_iguana
@@ -4544,7 +4544,6 @@ swan_ibex
 swan_iguana
 swan_ladybug
 swan_lion
-swan_lynx
 swan_macaw
 swan_orca
 swan_panda
@@ -4591,6 +4590,7 @@ tabby_iguana
 tabby_lion
 tabby_macaw
 tabby_meerkat
+tabby_orca
 tabby_owl
 tabby_pelican
 tabby_persian
@@ -4634,6 +4634,7 @@ tortoise_axolotl
 tortoise_baboon
 tortoise_cockatoo
 tortoise_cow
+tortoise_crocodile
 tortoise_deer
 tortoise_eagle
 tortoise_elephant
@@ -4689,6 +4690,7 @@ triceratops_corgi
 triceratops_cow
 triceratops_crab
 triceratops_deer
+triceratops_dolphin
 triceratops_eagle
 triceratops_elephant
 triceratops_flamingo
@@ -4702,12 +4704,14 @@ triceratops_hornbill
 triceratops_hummingbird
 triceratops_husky
 triceratops_hyena
+triceratops_koala
 triceratops_ladybug
 triceratops_lion
 triceratops_ostrich
 triceratops_owl
 triceratops_peacock
 triceratops_pelican
+triceratops_redpanda
 triceratops_rooster
 triceratops_seaturtle
 triceratops_shepherd
@@ -4721,7 +4725,6 @@ vulture_baboon
 vulture_bear
 vulture_bison
 vulture_buffalo
-vulture_chihuahua
 vulture_cockatoo
 vulture_cow
 vulture_crab
@@ -4733,6 +4736,7 @@ vulture_fox
 vulture_frog
 vulture_golden
 vulture_goldfish
+vulture_goose
 vulture_hamster
 vulture_hippo
 vulture_hornbill
@@ -4792,7 +4796,6 @@ warthog_elephant
 warthog_flamingo
 warthog_fox
 warthog_frog
-warthog_giraffe
 warthog_goldfish
 warthog_goose
 warthog_gorilla
@@ -4801,7 +4804,6 @@ warthog_hamster
 warthog_hen
 warthog_hornbill
 warthog_horse
-warthog_husky
 warthog_hyena
 warthog_ibex
 warthog_iguana
@@ -4809,7 +4811,7 @@ warthog_koala
 warthog_ladybug
 warthog_lemur
 warthog_leopard
-warthog_lion
+warthog_llama
 warthog_lynx
 warthog_macaw
 warthog_meerkat
@@ -4858,7 +4860,6 @@ wolf_crocodile
 wolf_dalmatian
 wolf_deer
 wolf_eagle
-wolf_elephant
 wolf_flamingo
 wolf_fox
 wolf_frog
@@ -4936,7 +4937,6 @@ zebra_porcupine
 zebra_pug
 zebra_rabbit
 zebra_redpanda
-zebra_rooster
 zebra_samoyed
 zebra_seaturtle
 zebra_siamese
