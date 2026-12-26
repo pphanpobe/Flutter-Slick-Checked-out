@@ -13,7 +13,7 @@
     flutter run
     flutter build apk --release
 
-ไฟล์ release ตอนนี้เซ็นด้วย debug key ใช้ติดตั้งทดลองได้ แต่ต้องตั้ง signing key ของตัวเองก่อนขึ้น Play Store
+ไฟล์ release เซ็นด้วยกุญแจใน `android/key.properties` (ไม่อยู่ใน git) ถ้าไม่มีไฟล์นี้จะใช้ debug key แทน
 
 ## ภาพ
 

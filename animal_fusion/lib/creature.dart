@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import 'species.dart';
@@ -53,7 +55,11 @@ class FusionBook {
     }
   }
 
-  static Future<FusionBook> load() async => FusionBook(await rootBundle.loadString('assets/pairs.txt'));
+  /// Decodes the list here because loadString hands large files to an isolate.
+  static Future<FusionBook> load() async {
+    final data = await rootBundle.load('assets/pairs.txt');
+    return FusionBook(ascii.decode(Uint8List.sublistView(data)));
+  }
 
   final _byParents = <String, Creature>{};
   final _byId = <String, Creature>{};

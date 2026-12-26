@@ -15,11 +15,13 @@ void main() {
     final state = await GameState.load();
     await tester.pumpWidget(AnimalFusionApp(state: state));
     final fuseButton = find.widgetWithText(FilledButton, 'รวมร่าง');
+    final hybrid = state.book.fuse(speciesById['tiger']!, speciesById['panda']!)!;
+    // Pictures only decode outside the test's fake clock.
+    await tester.runAsync(() => precacheImage(AssetImage(hybrid.asset), tester.element(fuseButton)));
     await tester.ensureVisible(fuseButton);
     await tester.tap(fuseButton);
     await tester.pumpAndSettle();
     expect(find.text('ได้สัตว์ชนิดใหม่!'), findsOneWidget);
-    final hybrid = state.book.fuse(speciesById['tiger']!, speciesById['panda']!)!;
     expect(state.hybrids, [hybrid]);
     expect(find.text(hybrid.name), findsOneWidget);
     expect((await GameState.load()).hybrids, state.hybrids);
