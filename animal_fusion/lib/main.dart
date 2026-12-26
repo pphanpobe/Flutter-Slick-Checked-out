@@ -2,9 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'game_state.dart';
 import 'screens/book_screen.dart';
+import 'screens/day_screen.dart';
 import 'screens/explore_screen.dart';
 import 'screens/lab_screen.dart';
+import 'screens/zoo_screen.dart';
 import 'theme.dart';
+import 'zoo/icons.dart';
+import 'zoo/park.dart';
+import 'zoo/pix_cache.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,32 +40,94 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  static const _tabs = [
+    (PixIcon.zoo, 'สวน'),
+    (PixIcon.globe, 'ออกจับ'),
+    (PixIcon.flask, 'รวมร่าง'),
+    (PixIcon.book, 'สมุดสัตว์'),
+    (PixIcon.chart, 'สรุปวัน'),
+  ];
+
+  late final _park = Park(widget.state.zoo);
+  late final _lifecycle = AppLifecycleListener(onInactive: widget.state.zoo.save);
   int _tab = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _park.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final screens = [
+      ZooScreen(park: _park, state: widget.state, onCloseDay: () => setState(() => _tab = 4)),
+      ExploreScreen(state: widget.state),
+      LabScreen(state: widget.state),
+      BookScreen(state: widget.state),
+      DayScreen(park: _park, state: widget.state, onNextDay: () => setState(() => _tab = 0)),
+    ];
     return Scaffold(
+      backgroundColor: dusk,
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: widget.state,
-          builder: (context, _) => IndexedStack(
-            index: _tab,
-            children: [
-              LabScreen(state: widget.state),
-              ExploreScreen(state: widget.state),
-              BookScreen(state: widget.state),
-            ],
+        bottom: false,
+        child: ColoredBox(
+          color: paper,
+          child: ListenableBuilder(
+            listenable: widget.state,
+            builder: (context, _) => IndexedStack(
+              index: _tab,
+              // The park stands still while another tab is open.
+              children: [for (final (i, s) in screens.indexed) TickerMode(enabled: i == _tab, child: s)],
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.science_outlined), selectedIcon: Icon(Icons.science), label: 'รวมร่าง'),
-          NavigationDestination(icon: Icon(Icons.public), label: 'ออกจับ'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'สมุดสัตว์'),
-        ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final (i, (icon, label)) in _tabs.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == _tab,
+                  child: Material(
+                    color: i == _tab ? mango : dusk,
+                    child: InkWell(
+                      onTap: () => setState(() => _tab = i),
+                      child: SizedBox(
+                        height: 68,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            PixImage.icon(icon),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(label,
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.3,
+                                      fontWeight: FontWeight.w700,
+                                      color: i == _tab ? dusk : Colors.white)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

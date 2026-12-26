@@ -9,6 +9,7 @@ import '../game_state.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../zoo/pixel_ui.dart';
 
 class LabScreen extends StatefulWidget {
   const LabScreen({super.key, required this.state});
@@ -90,7 +91,7 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
         Row(
           children: [
             Expanded(child: _slot(_a, () => _pick(true))),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.add_rounded, size: 34)),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.add, size: 34)),
             Expanded(child: _slot(_b, () => _pick(false))),
           ],
         ),
@@ -102,23 +103,17 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
 
   Widget _slot(Species species, VoidCallback onTap) {
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: sprout,
-      borderRadius: BorderRadius.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            children: [
-              CreatureView(Creature.pure(species)),
-              const SizedBox(height: 6),
-              Text(species.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleMedium),
-              Text('แตะเพื่อเปลี่ยน', style: text.bodySmall),
-            ],
-          ),
-        ),
+    return PixelBox(
+      onTap: onTap,
+      color: Colors.white,
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        children: [
+          CreatureView(Creature.pure(species)),
+          const SizedBox(height: 6),
+          Text(species.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleMedium),
+          Text('แตะเพื่อเปลี่ยน', textAlign: TextAlign.center, style: text.bodySmall),
+        ],
       ),
     );
   }

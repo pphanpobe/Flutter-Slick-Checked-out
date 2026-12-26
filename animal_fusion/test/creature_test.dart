@@ -56,8 +56,9 @@ void main() {
     }
   });
 
-  test('unknown saved data is ignored', () {
+  test('pure animals are saved too, and unknown data is ignored', () {
+    expect(book.decode('lion'), Creature.pure(speciesById['lion']!));
     expect(book.decode('lion_dodo'), isNull);
-    expect(book.decode('lion'), isNull);
+    expect(book.decode('dodo'), isNull);
   });
 }

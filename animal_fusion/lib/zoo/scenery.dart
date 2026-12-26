@@ -1,0 +1,406 @@
+import 'dart:math';
+
+import 'crowd.dart';
+import 'pixels.dart';
+import 'zoo.dart';
+
+/// Ground colours of a zone: main, patch, blades of grass, specks.
+const _ground = {
+  Zone.farm: (0xFF8FCE6A, 0xFF9DD97A, 0xFF6CB24F, 0xFFF7F3B0),
+  Zone.savanna: (0xFFECD07C, 0xFFF3DC92, 0xFFCDA651, 0xFFFBEEB8),
+  Zone.jungle: (0xFF57A85C, 0xFF66B768, 0xFF37803F, 0xFF8DD07A),
+  Zone.forest: (0xFF7DB565, 0xFF8CC273, 0xFF5D9850, 0xFFCFE39A),
+  Zone.snow: (0xFFE6F1F8, 0xFFF5FAFD, 0xFFC3DBE9, 0xFFFFFFFF),
+  Zone.lake: (0xFFF0DFA6, 0xFFF7EABC, 0xFFD9BF7C, 0xFFFFF6D8),
+};
+
+/// Path colours: main, speckle, edge.
+const _path = {
+  Zone.savanna: (0xFFF6E8C6, 0xFFE6D2A4, 0xFFA9803F),
+  Zone.jungle: (0xFFD8BB88, 0xFFC2A06C, 0xFF6D6A3C),
+  Zone.lake: (0xFFCF9D66, 0xFFB98450, 0xFF7A5232),
+  Zone.snow: (0xFFCFDAE4, 0xFFB9C8D6, 0xFF8AA3B8),
+  Zone.forest: (0xFFDCC290, 0xFFC6A672, 0xFF6F7A48),
+  Zone.farm: (0xFFE9CF9C, 0xFFD3B27C, 0xFFB8945C),
+};
+
+const _leaves = [0xFF8DDC66, 0xFF55B04B, 0xFF358A45];
+const _jungleLeaves = [0xFF5FC25A, 0xFF2F8F4A, 0xFF1C6A40];
+const _dryLeaves = [0xFFC5CF5B, 0xFF93A53C, 0xFF6B7F2F];
+const _bark = 0xFF4A3126;
+
+bool _tuft(int x, int y) {
+  final cx = (x / 15).floor(), cy = (y / 15).floor();
+  if (noise(cx, cy, 1) > .42) return false;
+  final u = x - cx * 15 - 2 - (noise(cx, cy, 2) * 9).floor(), v = y - cy * 15 - 2 - (noise(cx, cy, 3) * 10).floor();
+  return switch (v) {
+    0 => u == 0 || u == 4,
+    1 => u == 0 || u == 1 || u == 3 || u == 4,
+    2 => u >= 1 && u <= 3,
+    _ => false,
+  };
+}
+
+bool _speck(int x, int y, int cell, double density, int k) {
+  final cx = (x / cell).floor(), cy = (y / cell).floor();
+  if (noise(cx, cy, k) > density) return false;
+  final u = x - cx * cell - (noise(cx, cy, k + 1) * (cell - 3)).floor();
+  final v = y - cy * cell - (noise(cx, cy, k + 2) * (cell - 2)).floor();
+  return v >= 0 && v < 2 && u >= 0 && u < 3 - v;
+}
+
+void _paintGround(Pix p, Zone zone, [int k = 0]) {
+  final (main, patch, blade, speck) = _ground[zone]!;
+  for (var y = 0; y < p.height; y++) {
+    for (var x = 0; x < p.width; x++) {
+      final a = x + k * 61, b = y + k * 37;
+      p.dot(_tuft(a, b) ? blade : (_speck(a, b, 24, .25, 9) ? speck : (softNoise(a, b, 26, 13, 3) > .56 ? patch : main)), x, y);
+    }
+  }
+}
+
+void _pool(Pix p, int cx, int cy, int rx, int ry) {
+  for (var j = -ry - 3; j <= ry + 3; j++) {
+    for (var i = -rx - 3; i <= rx + 3; i++) {
+      final wobble = 1 + (noise((i / 7).floor(), (j / 5).floor(), 3) - .5) * .12;
+      bool within(int a, int b) => i * i / (a * a) + j * j / (b * b) <= wobble;
+      if (within(rx, ry)) {
+        p.dot(
+            within(rx - 3, ry - 3) ? (softNoise(cx + i, cy + j, 17, 5, 8) > .6 ? 0xFF7CC7F0 : 0xFF5FB4E8) : 0xFF3F8ECB,
+            cx + i,
+            cy + j);
+      } else if (within(rx + 2, ry + 2)) {
+        p.dot(0xFFFFF3C9, cx + i, cy + j);
+      }
+    }
+  }
+}
+
+void _plant(Pix p, Zone zone, int x, int y) {
+  switch (zone) {
+    case Zone.farm:
+      p.shadow(x, y, 11, 4);
+      p.rect(_bark, x - 4, y - 9, 8, 10);
+      p.rect(0xFF8A5A3A, x - 3, y - 9, 6, 9);
+      p.rect(0xFFA87449, x - 3, y - 9, 2, 9);
+      p.balls(x, y - 20, const [(-7, 3, 7), (7, 3, 7), (0, -4, 9), (0, 4, 8)], _leaves, 0xFF1F4A35);
+    case Zone.savanna:
+      p.shadow(x, y, 14, 4);
+      for (var i = 0; i < 20; i++) {
+        final lean = i > 10 ? (i - 10) * .5 : 0;
+        p.rect(_bark, x - 3 + lean, y - i, 6, 1);
+        p.rect(0xFF94663F, x - 2 + lean, y - i, 4, 1);
+        if (i > 9) p.rect(0xFF5F4030, x - 2 - (i - 9) * .9, y - i, 2, 1);
+      }
+      p.balls(x, y - 26, const [(-14, 2, 5), (-7, 0, 6), (0, -2, 7), (8, 0, 6), (15, 2, 5)], _dryLeaves, 0xFF4B4A25);
+    case Zone.jungle:
+      p.shadow(x, y, 13, 4);
+      p.rect(0xFF3B2A24, x - 5, y - 16, 10, 17);
+      p.rect(0xFF7A5138, x - 4, y - 16, 8, 16);
+      p.rect(0xFF96683F, x - 4, y - 16, 3, 16);
+      p.balls(x, y - 30, const [(-10, 4, 9), (10, 4, 9), (0, -6, 11), (0, 4, 10), (-6, -3, 8), (7, -3, 8)],
+          _jungleLeaves, 0xFF123F30);
+      for (final i in const [-9, 3, 11]) {
+        p.rect(0xFF2F8F4A, x + i, y - 20, 1, 9);
+      }
+    case Zone.forest || Zone.snow:
+      final snow = zone == Zone.snow;
+      p.shadow(x, y, 10, 3);
+      p.rect(_bark, x - 3, y - 6, 6, 7);
+      p.rect(0xFF8A5A3A, x - 2, y - 6, 4, 6);
+      for (final (up, wide) in const [(-5, 11), (-13, 9), (-21, 7)]) {
+        for (var j = 0; j < 11; j++) {
+          final q = (wide * j / 10).round(), row = y + up - 11 + j;
+          p.rect(0xFF1D4A45, x - q - 1, row, 2 * q + 3, 1);
+          if (q == 0) continue;
+          p.rect(0xFF2F7A63, x - q, row, 2 * q + 1, 1);
+          p.rect(snow ? 0xFFF4FBFF : 0xFF58A878, x - q, row, (q * (snow ? 1.3 : .8)).ceil(), 1);
+        }
+      }
+    case Zone.lake:
+      p.shadow(x, y, 9, 3);
+      for (var i = 0; i < 24; i++) {
+        p.rect(_bark, x - 3 + i * .2, y - i, 6, 1);
+        p.rect(i % 4 == 0 ? 0xFF8A6238 : 0xFFB98A55, x - 2 + i * .2, y - i, 4, 1);
+      }
+      for (final side in const [-1, 1]) {
+        for (final (a, b) in const [(1, .2), (.8, -.6), (.7, .9)]) {
+          for (var t = 0; t < 16; t++) {
+            final fx = x + 5 + side * t * a, fy = y - 25 + b * t * .5 + t * t * .045;
+            p.rect(0xFF1F5A3A, fx, fy - 1, 2, 5);
+            p.rect(t % 3 == 0 ? 0xFF7ED45F : 0xFF4FB556, fx, fy, 2, 3);
+          }
+        }
+      }
+  }
+}
+
+void _bush(Pix p, int x, int y, [List<int> tones = _leaves]) {
+  p.shadow(x, y, 8, 2);
+  p.balls(x, y - 5, const [(-5, 0, 4), (5, 0, 4), (0, -2, 5)], tones, 0xFF1F4A35);
+}
+
+void _toy(Pix p, int x, int y) {
+  p.shadow(x, y, 7, 2);
+  p.balls(x, y - 5, const [(0, 0, 5)], const [0xFFFF8F9C, 0xFFEF4766, 0xFFB52A50], ink);
+  p.rect(0xFFFFFFFF, x - 5, y - 6, 11, 2);
+  p.rect(0xFFFFC83D, x - 1, y - 10, 2, 10);
+}
+
+/// A pen seen from above, without its front fence.
+Pix paintPen(Pen pen) {
+  final p = Pix(penWidth, penHeight), zone = pen.zone, lake = zone == Zone.lake;
+  _paintGround(p, zone, zone.index * pensPerZone + pen.index);
+  if (lake) {
+    _pool(p, 40, 37, 34, 12);
+  } else if (pen.decor.contains(Decor.pond)) {
+    _pool(p, 60, 42, 13, 5);
+  }
+  p.shadow(69, 25, 9, 3);
+  p.balls(69, 21, const [(-4, 0, 5), (4, 1, 4), (0, -2, 5)], const [0xFFDFE3E6, 0xFFA9B2BA, 0xFF7F8A95], 0xFF444C58);
+  if (!lake && zone != Zone.snow) {
+    final petals = zone == Zone.jungle ? 0xFFFF9EC4 : 0xFFFFFFFF;
+    for (final (a, b) in const [(0, -1), (0, 1), (1, 0), (-1, 0)]) {
+      p.rect(petals, 30 + a * 2, 39 + b * 2, 2, 2);
+    }
+    p.rect(0xFFFFE27A, 30, 39, 2, 2);
+    _bush(p, 9, 50, zone == Zone.savanna ? _dryLeaves : _leaves);
+  }
+  if (lake && pen.decor.contains(Decor.pond)) {
+    for (final (x, y) in const [(22, 33), (58, 44)]) {
+      p.ellipse(0xFF2F8440, x, y, 7, 3);
+      p.ellipse(0xFF6CC558, x, y, 6, 2);
+      p.rect(0xFFFF9EC4, x + 1, y - 3, 4, 3);
+      p.rect(0xFFFFE27A, x + 2, y - 2, 2, 1);
+    }
+  }
+  if (pen.decor.contains(Decor.tree)) _plant(p, zone, lake ? 70 : 13, zone == Zone.jungle ? 42 : 37);
+  if (pen.decor.contains(Decor.toy)) lake ? _toy(p, 11, 26) : _toy(p, 63, 33);
+  p.rect(ink, 0, 0, penWidth, 1);
+  p.rect(ink, 0, 0, 1, penHeight);
+  p.rect(ink, penWidth - 1, 0, 1, penHeight);
+  for (final x in const [1, penWidth - 3]) {
+    p.rect(0xFFB98352, x, 1, 2, penHeight);
+    for (var y = 6; y < penHeight; y += 10) {
+      p.rect(0xFF8A5A3A, x, y, 2, 2);
+    }
+  }
+  if (pen.locked) {
+    for (var y = 0; y < penHeight; y++) {
+      for (var x = y & 1; x < penWidth; x += 2) {
+        p.dot(0xFF5B6A90, x, y);
+      }
+    }
+  }
+  return p;
+}
+
+const fenceHeight = 14;
+
+/// Front fence of a pen: glass at the water and in the cold, wood elsewhere.
+Pix paintFence({required bool glass}) {
+  final p = Pix(penWidth, fenceHeight);
+  const y = 12, w = penWidth;
+  if (glass) {
+    p.rect(ink, 0, y - 9, w, 1);
+    p.rect(0xFFD9F4FF, 0, y - 8, w, 1);
+    p.rect(ink, 0, y - 1, w, 2);
+    p.rect(0xFF8FB6CC, 0, y - 3, w, 2);
+    for (var i = 0; i < w; i += 13) {
+      p.rect(ink, i, y - 9, 3, 9);
+      p.rect(0xFFE9F8FF, i + 1, y - 8, 1, 6);
+    }
+    for (var i = 6; i < w - 6; i += 26) {
+      p.rect(0xFFD9F4FF, i, y - 6, 2, 2);
+      p.rect(0xFFD9F4FF, i + 2, y - 7, 2, 2);
+    }
+    return p;
+  }
+  for (final o in const [-8, -4]) {
+    p.rect(ink, 0, y + o - 1, w, 4);
+    p.rect(0xFFC99560, 0, y + o, w, 2);
+    p.rect(0xFFE3B780, 0, y + o, w, 1);
+  }
+  for (var i = 0; i < w; i += 13) {
+    final q = min(i, w - 5);
+    p.rect(ink, q, y - 11, 5, 12);
+    p.rect(0xFFB98352, q + 1, y - 10, 3, 10);
+    p.rect(0xFFE3B780, q + 1, y - 10, 1, 10);
+  }
+  return p;
+}
+
+/// Ground and paths of a zone. The page sits in a picture of [width] by
+/// [height] pixels at ([left], [top]) so that every screen shape is filled.
+Pix paintZone(Zone zone, int width, int height, int left, int top) {
+  final p = Pix(width, height);
+  final (main, speckle, edge) = _path[zone]!;
+  _paintGround(p, zone, zone.index);
+  bool across(int y) => y >= 0 && y < pageHeight && y % (pageHeight ~/ 4) >= penHeight;
+  bool along(int x, int y) => x >= 86 && x < 106 && y >= -6;
+  bool path(int x, int y) => across(y) || along(x, y);
+  for (var j = 0; j < height; j++) {
+    for (var i = 0; i < width; i++) {
+      final x = i - left, y = j - top;
+      if (!path(x, y)) continue;
+      int c;
+      if (!path(x + 1, y) || !path(x - 1, y) || !path(x, y + 1) || !path(x, y - 1)) {
+        c = edge;
+      } else if (zone == Zone.lake) {
+        final up = along(x, y) && !across(y);
+        c = (up ? y : x) % 7 == 0 ? edge : ((up ? x : y) % 9 < 4 ? main : 0xFFD8A970);
+      } else {
+        c = _speck(x, y, 12, .4, 1) ? speckle : (softNoise(x, y, 22, 9, 4) > .6 ? mix(main, 0xFFFFFFFF, .25) : main);
+      }
+      p.dot(c, i, j);
+    }
+  }
+  for (final x in const [-40, -14, 10, 34, 60, 86, 112, 138, 164, 186, 210, 236]) {
+    _plant(p, zone, left + x, top - 4 - x % 4);
+  }
+  return p;
+}
+
+/// A square of a zone's ground with its typical tree, used as its picture.
+Pix paintZoneIcon(Zone zone) {
+  const size = 18;
+  final p = Pix(24, 24);
+  _paintGround(p, zone, 1);
+  if (zone == Zone.lake) _pool(p, 14, 17, 12, 6);
+  final tree = Pix(40, 40);
+  _plant(tree, zone, 18, 38);
+  // Every kind of tree has its crown at a different height.
+  final drop = const {
+    Zone.farm: -8,
+    Zone.savanna: -6,
+    Zone.jungle: 1,
+    Zone.forest: -7,
+    Zone.snow: -7,
+    Zone.lake: -8,
+  }[zone]!;
+  p.draw(tree, zone == Zone.lake ? -9 : -6, drop);
+  return Pix(size, size)..draw(p, -3, -1);
+}
+
+const _skin = [0xFFF7CFA4, 0xFFE0A878, 0xFFB97A50, 0xFF8A5A3C];
+const _hair = [0xFF3A2A35, 0xFF6B4530, 0xFFA8622E, 0xFFD9A441, 0xFF55506B];
+const _shirts = [
+  (0xFFEF6A5A, 0xFFFF9A85),
+  (0xFF4F8FD6, 0xFF86B8EE),
+  (0xFFF0B23C, 0xFFFFD97A),
+  (0xFF5AAE72, 0xFF8FD49A),
+  (0xFF9A6CC8, 0xFFC39AE6),
+  (0xFFF2F2F2, 0xFFFFFFFF),
+  (0xFFE67FAE, 0xFFFFACCD),
+];
+const _trousers = [0xFF4A5578, 0xFF6B5A4A, 0xFF39455E, 0xFF7A4A5A];
+const _bright = [0xFFEF4766, 0xFFFFC83D, 0xFF5FB4E8];
+
+const _heads = {
+  Facing.front: ['...kkkkk...', '..khhhhhk..', '.khhhhhhhk.', '.khsssssHk.', '.khskskshk.', '.ksssssssk.', '..ksssssk..'],
+  Facing.back: ['...kkkkk...', '..khhhhhk..', '.khHhhhhhk.', '.khHhhhhhk.', '.khhhhhhhk.', '.khhhhhhhk.', '..khhhhhk..'],
+  Facing.right: ['...kkkkk...', '..khhhhhk..', '.khhHhhhhk.', '.khhhhsssk.', '.khhhssksk.', '.khhsssssk.', '..khssssk..'],
+};
+const _bodies = {
+  Facing.front: ['..ktttttk..', '.kstTTTtsk.', '.kstTTTtsk.', '..ktttttk..'],
+  Facing.back: ['..ktttttk..', '.kstttttsk.', '.kstttttsk.', '..ktttttk..'],
+  Facing.right: ['...ktTtk...', '...ktstk...', '...ktstk...', '...ktttk...'],
+};
+const _legs = [
+  ['..klllllk..', '..kllkllk..', '..kkk.kkk..'],
+  ['..klllllk..', '..kllkllk..', '..kkk......'],
+  ['..klllllk..', '..kllkllk..', '......kkk..'],
+];
+const _sideLegs = [
+  ['...klllk...', '...klllk...', '...kkkk....'],
+  ['..klllllk..', '.kllk.kllk.', '.kkk...kkk.'],
+  ['...klllk...', '..kllkllk..', '..kkk.kkk..'],
+];
+
+/// A visitor, seen from [facing]; left is the mirror image of right.
+Pix paintVisitor(VisitorLook look, Facing facing, int step) {
+  final side = facing == Facing.left ? Facing.right : facing;
+  final body = _bodies[side]!, legs = (side == Facing.right ? _sideLegs : _legs)[step];
+  final rows = [
+    ..._heads[side]!,
+    ...body.take(look.child ? 3 : 4),
+    legs[0],
+    if (!look.child) legs[1],
+    ...legs.skip(1),
+  ];
+  final hair = _hair[look.hair];
+  final (shirt, light) = _shirts[look.shirt];
+  final person = Pix.art(rows, {
+    'k': ink,
+    'h': hair,
+    'H': mix(hair, 0xFFFFFFFF, .18),
+    's': _skin[look.skin],
+    't': shirt,
+    'T': light,
+    'l': _trousers[look.trousers],
+  });
+  final p = Pix(13, rows.length + 3)..draw(person, 1, 3);
+  if (look.hat case final hat?) {
+    final right = side == Facing.right;
+    p.rect(ink, 3, 2, 7, 1);
+    p.rect(_bright[hat], 3, 3, 7, 3);
+    p.rect(ink, 2, 6, 9, 1);
+    p.rect(_bright[hat], right ? 6 : 3, 5, right ? 6 : 7, 1);
+  }
+  if (look.longHair && side != Facing.right) {
+    p.rect(hair, 2, 9, 1, 3);
+    p.rect(hair, 10, 9, 1, 3);
+    if (side == Facing.back) p.rect(hair, 4, 9, 5, 3);
+  }
+  return p;
+}
+
+Pix paintBalloon(int color) {
+  final p = Pix(10, 18);
+  p.rect(ink, 4, 8, 1, 9);
+  p.balls(4, 4, const [(0, 0, 3)], [0xFFFFFFFF, _bright[color], _bright[color]], ink);
+  return p;
+}
+
+/// The park gate at dusk with room for a title on its sign.
+Pix paintEvening() {
+  final p = Pix(192, 132);
+  for (final (i, c) in const [0xFF3B3A78, 0xFF5A4A94, 0xFF8C5DA6, 0xFFD8789A, 0xFFFFAB7A].indexed) {
+    p.rect(c, 0, const [0, 22, 42, 60, 74][i], 192, 40);
+  }
+  for (final (x, y) in const [(20, 10), (52, 20), (88, 8), (130, 16), (168, 9), (108, 28)]) {
+    p.rect(0xFFFFF3C9, x, y, 2, 2);
+  }
+  const hills = [0xFF5D4D8C, 0xFF5D4D8C, 0xFF4A3F78];
+  p.balls(30, 104, const [(-30, 8, 20), (4, 4, 20), (36, 10, 18)], hills, 0xFF3F356A);
+  p.balls(156, 104, const [(-34, 10, 18), (0, 2, 20), (34, 8, 20)], hills, 0xFF3F356A);
+  p.rect(0xFF3F7A5C, 0, 100, 192, 32);
+  for (var y = 100; y < 132; y++) {
+    for (var x = 0; x < 192; x++) {
+      if (softNoise(x, y, 24, 8, 3) > .6) p.dot(0xFF4A8A66, x, y);
+    }
+  }
+  p.rect(0xFFC79A76, 70, 100, 52, 32);
+  p.rect(0xFFA87C62, 68, 100, 2, 32);
+  p.rect(0xFFA87C62, 122, 100, 2, 32);
+  for (final x in const [52, 130]) {
+    p.rect(ink, x - 1, 52, 12, 51);
+    p.rect(0xFFC4485A, x, 53, 10, 49);
+    p.rect(0xFFE8737A, x, 53, 3, 49);
+    p.rect(ink, x - 3, 48, 16, 6);
+    p.rect(0xFFFFC83D, x - 2, 49, 14, 4);
+  }
+  p.rect(ink, 44, 34, 106, 16);
+  p.rect(0xFFFFC83D, 45, 35, 104, 14);
+  p.rect(0xFFFFE08A, 45, 35, 104, 3);
+  for (final x in const [24, 170]) {
+    p.rect(ink, x - 1, 74, 4, 30);
+    p.rect(ink, x - 5, 64, 12, 11);
+    p.rect(0xFFFFE9A0, x - 4, 65, 10, 9);
+    p.rect(0xFFFFFFFF, x - 1, 67, 4, 5);
+  }
+  const dusk = [0xFF5AA577, 0xFF3F7A5C, 0xFF2E5C4C];
+  _bush(p, 14, 112, dusk);
+  _bush(p, 182, 112, dusk);
+  return p;
+}

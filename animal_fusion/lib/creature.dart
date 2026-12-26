@@ -68,9 +68,13 @@ class FusionBook {
   /// animal with itself.
   Creature? fuse(Species a, Species b) => _byParents[{a, b}.key];
 
+  /// The animal with this [Creature.id], or null if it no longer exists.
   /// Accepts the parents in either order, since redrawing a hybrid can change
-  /// which one gives the shape. Returns null for ids that no longer exist.
-  Creature? decode(String id) => _byParents[(id.split('_')..sort()).join('_')];
+  /// which one gives the shape.
+  Creature? decode(String id) {
+    if (speciesById[id] case final species?) return Creature.pure(species);
+    return _byParents[(id.split('_')..sort()).join('_')];
+  }
 }
 
 extension on Set<Species> {

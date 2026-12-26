@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'creature.dart';
 import 'creature_view.dart';
-import 'theme.dart';
+import 'zoo/pixel_ui.dart';
 
 class CreatureTile extends StatelessWidget {
   const CreatureTile({super.key, required this.creature, this.onTap, this.locked = false});
@@ -12,22 +12,16 @@ class CreatureTile extends StatelessWidget {
   final bool locked;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => PixelBox(
+        onTap: onTap,
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: CreatureView(creature, silhouette: locked)))),
-                Text(locked ? 'ยังไม่เจอ' : creature.name,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
+        padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
+        child: Column(
+          children: [
+            Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: CreatureView(creature, silhouette: locked)))),
+            Text(locked ? 'ยังไม่เจอ' : creature.name,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+          ],
         ),
       );
 }
@@ -67,12 +61,7 @@ class CreatureFacts extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 84, child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(value: value / 10, minHeight: 11, color: color, backgroundColor: sprout),
-              ),
-            ),
+            Expanded(child: PixelBar(value / 10, color: color)),
             SizedBox(width: 30, child: Text('$value', textAlign: TextAlign.end, style: Theme.of(context).textTheme.bodySmall)),
           ],
         ),

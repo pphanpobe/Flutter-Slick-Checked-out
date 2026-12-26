@@ -33,7 +33,11 @@ class ExploreScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 240, mainAxisExtent: 176, crossAxisSpacing: 12, mainAxisSpacing: 12),
+              maxCrossAxisExtent: 240,
+              mainAxisExtent: 176,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
             itemCount: Region.values.length,
             itemBuilder: (context, i) => _RegionCard(region: Region.values[i], state: state),
           ),
@@ -55,31 +59,43 @@ class _RegionCard extends StatelessWidget {
     final total = allSpecies.where((s) => s.region == region).length;
     return Material(
       color: info.sky,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => CatchScreen(region: region, state: state))),
-        child: Stack(
-          children: [
-            Positioned(left: -20, right: -20, bottom: -50, height: 100, child: DecoratedBox(decoration: BoxDecoration(color: info.ground, borderRadius: const BorderRadius.all(Radius.elliptical(200, 60))))),
-            Positioned(right: 4, bottom: 4, child: ExcludeSemantics(child: CreatureView(Creature.pure(speciesById[info.mascot]!), size: 118))),
-            Positioned(
-              left: 14,
-              top: 10,
-              right: 8,
-              child: Text(info.name, style: Theme.of(context).textTheme.titleMedium),
+      shape: PixelBorder(shine: Color.lerp(info.sky, Colors.white, .6)!, shade: info.ground),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(3, 6, 3, 6),
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CatchScreen(region: region, state: state),
             ),
-            Positioned(
-              left: 12,
-              bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                decoration: BoxDecoration(color: leafDark, borderRadius: BorderRadius.circular(20)),
-                child: Text('${state.caughtIn(region)}/$total', style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white)),
+          ),
+          child: Stack(
+            children: [
+              Positioned(left: 0, right: 0, bottom: 0, height: 48, child: ColoredBox(color: info.ground)),
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: ExcludeSemantics(child: CreatureView(Creature.pure(speciesById[info.mascot]!), size: 118)),
               ),
-            ),
-          ],
+              Positioned(
+                left: 14,
+                top: 10,
+                right: 8,
+                child: Text(info.name, style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Positioned(
+                left: 12,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  color: dusk,
+                  child: Text(
+                    '${state.caughtIn(region)}/$total',
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

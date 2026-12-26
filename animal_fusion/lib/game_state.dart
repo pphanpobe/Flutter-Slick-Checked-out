@@ -5,10 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'creature.dart';
 import 'species.dart';
+import 'zoo/zoo.dart';
 
 /// Everything the player has found, saved on the device after each change.
 class GameState extends ChangeNotifier {
-  GameState._(this._prefs, this.book, this.caught, this.hybrids);
+  GameState._(this._prefs, this.book, this.caught, this.hybrids)
+      : zoo = Zoo.load(_prefs, book.decode, [for (final id in starters) Creature.pure(speciesById[id]!)]);
 
   static const starters = ['tiger', 'panda', 'corgi', 'eagle'];
   static const _caughtKey = 'caught';
@@ -27,6 +29,7 @@ class GameState extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   final FusionBook book;
+  final Zoo zoo;
   final Set<String> caught;
 
   /// Oldest first.

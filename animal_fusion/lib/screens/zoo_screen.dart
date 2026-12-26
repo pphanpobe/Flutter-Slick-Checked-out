@@ -1,0 +1,305 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../game_state.dart';
+import '../theme.dart';
+import '../zoo/icons.dart';
+import '../zoo/park.dart';
+import '../zoo/pix_cache.dart';
+import '../zoo/pixel_ui.dart';
+import '../zoo/zoo.dart';
+import 'pen_screen.dart';
+import 'picker_screen.dart';
+
+/// The open zoo: one page of pens per zone, swiped sideways.
+class ZooScreen extends StatefulWidget {
+  const ZooScreen({super.key, required this.park, required this.state, required this.onCloseDay});
+
+  final Park park;
+  final GameState state;
+
+  /// Opens the summary of the day.
+  final VoidCallback onCloseDay;
+
+  @override
+  State<ZooScreen> createState() => _ZooScreenState();
+}
+
+class _ZooScreenState extends State<ZooScreen> {
+  final _pages = PageController();
+  int _page = 0;
+
+  Zoo get _zoo => widget.park.zoo;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Future<void> _tap(Pen pen) async {
+    final animal = pen.animal;
+    if (pen.locked) {
+      await _offer(pen);
+    } else if (animal == null) {
+      await PickerScreen.open(context, widget.state, widget.park, pen);
+    } else if (await showAnimalCard(context, animal, hearts: pen.hearts, canEdit: true) && mounted) {
+      final last = await PenScreen.open(context, widget.state, widget.park, pen);
+      // Follow an animal that moved to another zone.
+      if (last != null && mounted) _pages.jumpToPage(last.zone.index);
+    }
+  }
+
+  Future<void> _offer(Pen pen) async {
+    if (_zoo.coins < pen.price) return say(context, 'ต้องมี ${pen.price} เหรียญ ถึงจะเปิดคอกนี้ได้');
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: paper,
+        shape: goldFrame,
+        title: Text('เปิดคอกใหม่ในโซน${pen.zone.label}ไหม', style: Theme.of(context).textTheme.titleMedium),
+        content: CoinCount(pen.price, size: 20),
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('ไว้ก่อน')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('เปิดเลย')),
+        ],
+      ),
+    );
+    if (yes ?? false) _zoo.unlock(pen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ParkTicker(
+      park: widget.park,
+      child: Column(
+        children: [
+          ColoredBox(
+            color: dusk,
+            child: ListenableBuilder(
+              listenable: _zoo,
+              builder: (context, _) => Column(children: [_Status(_zoo), _zoneTabs()]),
+            ),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                PageView.builder(
+                  controller: _pages,
+                  itemCount: Zone.values.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i], _tap),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 12,
+                  child: ListenableBuilder(
+                    listenable: _zoo,
+                    builder: (context, _) => _zoo.closingTime
+                        ? FilledButton(onPressed: widget.onCloseDay, child: const Text('ค่ำแล้ว ปิดสวนดูผลวันนี้'))
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _zoneTabs() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+      child: Row(
+        children: [
+          for (final zone in Zone.values)
+            Expanded(
+              flex: zone.index == _page ? 5 : 2,
+              child: Semantics(
+                button: true,
+                selected: zone.index == _page,
+                label: 'โซน${zone.label}',
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: () => _pages.animateToPage(zone.index,
+                      duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+                  child: Container(
+                    height: 46,
+                    color: zone.index == _page ? mango : null,
+                    alignment: Alignment.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        children: [
+                          PixImage.zone(zone),
+                          if (zone.index == _page) ...[
+                            const SizedBox(width: 7),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(zone.label, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w700)),
+                                Row(
+                                  children: [
+                                    PixImage.icon(PixIcon.heart, scale: 1.6),
+                                    const SizedBox(width: 4),
+                                    Text(_zoo.averageHearts(zone)?.toStringAsFixed(1) ?? 'ยังไม่มีสัตว์',
+                                        style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Money, how visitors feel, and the time of day.
+class _Status extends StatelessWidget {
+  const _Status(this.zoo);
+
+  final Zoo zoo;
+
+  @override
+  Widget build(BuildContext context) {
+    const bold = TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700);
+    Widget tag(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: PixelBox(child: child));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(5, 6, 5, 6),
+      child: SizedBox(
+        width: double.infinity,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            children: [
+              tag(CoinCount(zoo.coins, size: 16)),
+              tag(Row(children: [
+                PixImage.icon(PixIcon.heart),
+                const SizedBox(width: 6),
+                Text(zoo.lovePercent == null ? 'รอคนดู' : 'ชอบ ${zoo.lovePercent}%', style: bold),
+              ])),
+              tag(Row(children: [
+                PixImage.icon(PixIcon.sun),
+                const SizedBox(width: 6),
+                Text('วันที่ ${zoo.day}', style: bold),
+                const SizedBox(width: 6),
+                SizedBox(width: 34, child: PixelBar(zoo.clock / Zoo.dayLength, color: mango, height: 10)),
+              ])),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ZonePage extends StatelessWidget {
+  const _ZonePage(this.park, this.zone, this.onTap);
+
+  final Park park;
+  final Zone zone;
+  final void Function(Pen) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fit = PageFit(box.biggest);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(child: CustomPaint(painter: ZonePainter(park, zone, fit))),
+            ListenableBuilder(
+              listenable: park.zoo,
+              builder: (context, _) => Stack(
+                children: [
+                  for (final pen in park.zoo.pensIn(zone))
+                    Positioned.fromRect(
+                      rect: fit.penRect(pen.index),
+                      child: _PenSign(pen, fit.scale, () => onTap(pen)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The name board of a pen, or what an empty one is for. The whole pen is the
+/// button.
+class _PenSign extends StatelessWidget {
+  const _PenSign(this.pen, this.scale, this.onTap);
+
+  final Pen pen;
+  final double scale;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final animal = pen.animal;
+    // Signs are part of the picture, so they grow with it and not with the
+    // system text size.
+    TextStyle bold(double size) => TextStyle(fontSize: size * scale, height: 1.2, fontWeight: FontWeight.w700);
+    return MediaQuery.withNoTextScaling(
+      child: Semantics(
+        button: true,
+        label: pen.locked
+            ? 'เปิดคอกใหม่ ${pen.price} เหรียญ'
+            : animal == null
+                ? 'คอกว่าง วางสัตว์'
+                : '${animal.name} ${pen.hearts} หัวใจ',
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: animal == null
+              ? Align(
+                  alignment: const Alignment(0, .62),
+                  child: Container(
+                    decoration: BoxDecoration(color: paper, border: Border.all(color: dusk, width: scale)),
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale, vertical: scale * .5),
+                    child: pen.locked
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PixImage.icon(PixIcon.coin, scale: scale * .8),
+                              SizedBox(width: 2 * scale),
+                              Text('${pen.price}', style: bold(7.5)),
+                            ],
+                          )
+                        : Text('วางสัตว์', style: bold(7.5)),
+                  ),
+                )
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    height: 13 * scale,
+                    decoration: BoxDecoration(color: paper, border: Border.all(color: dusk, width: scale)),
+                    padding: EdgeInsets.symmetric(horizontal: 3 * scale),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(animal.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: bold(7))),
+                        PixImage.icon(pen.hearts > 2 ? PixIcon.heart : PixIcon.broken, scale: scale),
+                        SizedBox(width: 2 * scale),
+                        Text('${pen.hearts}', style: bold(7.5)),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}

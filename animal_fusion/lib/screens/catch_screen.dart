@@ -8,6 +8,7 @@ import '../creature_view.dart';
 import '../game_state.dart';
 import '../species.dart';
 import '../theme.dart';
+import '../zoo/pixel_ui.dart';
 
 enum _Phase { aiming, caught, fled }
 
@@ -93,13 +94,22 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        leading: Center(child: BackButton(style: IconButton.styleFrom(backgroundColor: paper.withValues(alpha: .85)))),
-        title: DecoratedBox(
-          decoration: BoxDecoration(color: paper.withValues(alpha: .85), borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text(info.name, style: Theme.of(context).textTheme.titleMedium),
-          ),
+        automaticallyImplyLeading: false,
+        title: Row(
+          children: [
+            PixelBox(
+              onTap: () => Navigator.pop(context),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text('‹ กลับ', style: Theme.of(context).textTheme.titleMedium),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: PixelBox(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Text(info.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+              ),
+            ),
+          ],
         ),
       ),
       body: Column(
@@ -110,12 +120,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Runs on under the panel's rounded corners.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    bottom: -28,
+                  Positioned.fill(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 500),
                       child: Image.asset(
@@ -162,7 +167,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
           ),
           Material(
             color: paper,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            shape: const Border(top: BorderSide(color: dusk, width: 3)),
             child: SafeArea(
               top: false,
               child: Padding(
@@ -193,6 +198,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
       mainAxisSize: MainAxisSize.min,
       children: [
         Text('เจอ${_animal.name}!', textAlign: TextAlign.center, style: text.headlineSmall),
+        const SizedBox(height: 4),
         Text('กดจับตอนขีดอยู่ในช่องสีเหลือง เหลือ $_left ครั้ง', textAlign: TextAlign.center, style: text.bodyMedium),
         const SizedBox(height: 14),
         SizedBox(
@@ -201,17 +207,23 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
             builder: (context, box) => Stack(
               alignment: Alignment.centerLeft,
               children: [
-                Container(height: 24, decoration: BoxDecoration(color: sprout, borderRadius: BorderRadius.circular(12))),
+                Container(
+                    height: 24,
+                    decoration: BoxDecoration(color: const Color(0xFFECD9B4), border: Border.all(color: dusk, width: 3))),
                 Positioned(
                   left: _zoneStart * box.maxWidth,
                   width: _zoneWidth * box.maxWidth,
                   height: 24,
-                  child: DecoratedBox(decoration: BoxDecoration(color: mango, borderRadius: BorderRadius.circular(12))),
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(color: mango, border: Border.all(color: dusk, width: 3))),
                 ),
                 AnimatedBuilder(
                   animation: _marker,
                   builder: (context, child) => Positioned(left: _marker.value * box.maxWidth - 4, child: child!),
-                  child: Container(width: 8, height: 40, decoration: BoxDecoration(color: leafDark, borderRadius: BorderRadius.circular(4))),
+                  child: Container(
+                      width: 9,
+                      height: 40,
+                      decoration: BoxDecoration(color: cherry, border: Border.all(color: dusk, width: 2))),
                 ),
               ],
             ),
