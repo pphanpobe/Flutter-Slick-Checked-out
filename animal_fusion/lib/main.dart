@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'game_state.dart';
+import 'music.dart';
 import 'screens/book_screen.dart';
 import 'screens/day_screen.dart';
 import 'screens/globe_screen.dart';
@@ -13,7 +14,7 @@ import 'zoo/pix_cache.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(AnimalFusionApp(state: await GameState.load()));
+  runApp(AnimalFusionApp(state: await GameState.load(speaker: PhoneSpeaker())));
 }
 
 class AnimalFusionApp extends StatelessWidget {
@@ -49,17 +50,37 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   late final _park = Park(widget.state.zoo);
-  late final _lifecycle = AppLifecycleListener(onInactive: widget.state.zoo.save);
+  late final _lifecycle = AppLifecycleListener(
+    onInactive: widget.state.zoo.save,
+    onHide: () => _music.awake = false,
+    onShow: () => _music.awake = true,
+  );
   int _tab = 0;
+
+  Music get _music => widget.state.music;
 
   @override
   void initState() {
     super.initState();
     _lifecycle;
+    widget.state.zoo.addListener(_chooseSong);
+    _chooseSong();
+  }
+
+  void _chooseSong() => _music.place = switch (_tab) {
+        1 => Song.globe,
+        2 => Song.lab,
+        _ => widget.state.zoo.isDark ? Song.night : Song.day,
+      };
+
+  void _open(int tab) {
+    setState(() => _tab = tab);
+    _chooseSong();
   }
 
   @override
   void dispose() {
+    widget.state.zoo.removeListener(_chooseSong);
     _lifecycle.dispose();
     _park.dispose();
     super.dispose();
@@ -68,11 +89,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      ZooScreen(park: _park, state: widget.state, onCloseDay: () => setState(() => _tab = 4)),
+      ZooScreen(park: _park, state: widget.state, onCloseDay: () => _open(4)),
       GlobeScreen(state: widget.state),
       LabScreen(state: widget.state),
       BookScreen(state: widget.state),
-      DayScreen(park: _park, state: widget.state, onNextDay: () => setState(() => _tab = 0)),
+      DayScreen(park: _park, state: widget.state, onNextDay: () => _open(0)),
     ];
     return Scaffold(
       backgroundColor: dusk,
@@ -102,7 +123,7 @@ class _HomeShellState extends State<HomeShell> {
                   child: Material(
                     color: i == _tab ? mango : dusk,
                     child: InkWell(
-                      onTap: () => setState(() => _tab = i),
+                      onTap: () => _open(i),
                       child: SizedBox(
                         height: 68,
                         child: Column(

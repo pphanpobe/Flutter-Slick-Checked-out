@@ -7,6 +7,7 @@ import '../creature.dart';
 import '../creature_view.dart';
 import '../game_state.dart';
 import '../globe/places.dart';
+import '../music.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../zoo/pixel_ui.dart';
@@ -42,11 +43,13 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    widget.state.music.event = Song.hunt;
     _begin();
   }
 
   @override
   void dispose() {
+    widget.state.music.event = null;
     _marker.dispose();
     _walk.dispose();
     super.dispose();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../game_state.dart';
+import '../music.dart';
 import '../theme.dart';
 import '../zoo/icons.dart';
 import '../zoo/park.dart';
@@ -89,6 +90,7 @@ class _ZooScreenState extends State<ZooScreen> {
                   onPageChanged: (i) => setState(() => _page = i),
                   itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i], _tap),
                 ),
+                Positioned(right: 0, top: 0, child: _MusicButton(widget.state.music)),
                 Positioned(
                   left: 16,
                   right: 16,
@@ -170,6 +172,36 @@ class _ZooScreenState extends State<ZooScreen> {
   }
 }
 
+class _MusicButton extends StatelessWidget {
+  const _MusicButton(this.music);
+
+  final Music music;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: music,
+        builder: (context, _) => Semantics(
+          button: true,
+          label: music.on ? 'ปิดเพลง' : 'เปิดเพลง',
+          excludeSemantics: true,
+          onTap: music.toggle,
+          // Small enough to leave the name boards free on a small phone, with
+          // more room around it for the finger.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: music.toggle,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 1, 8),
+              child: PixelBox(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: PixImage.icon(music.on ? PixIcon.note : PixIcon.noNote),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Money, how visitors feel, and the time of day.
 class _Status extends StatelessWidget {
   const _Status(this.zoo);
@@ -195,7 +227,7 @@ class _Status extends StatelessWidget {
                 Text(zoo.lovePercent == null ? 'รอคนดู' : 'ชอบ ${zoo.lovePercent}%', style: bold),
               ])),
               tag(Row(children: [
-                PixImage.icon(zoo.hour < 18.5 ? PixIcon.sun : PixIcon.moon),
+                PixImage.icon(zoo.isDark ? PixIcon.moon : PixIcon.sun),
                 const SizedBox(width: 6),
                 Text('วันที่ ${zoo.day}', style: bold),
                 const SizedBox(width: 8),

@@ -5,6 +5,7 @@ import 'package:animal_fusion/game_state.dart';
 import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
 import 'package:animal_fusion/species.dart';
+import 'package:animal_fusion/zoo/pixel_ui.dart';
 import 'package:animal_fusion/zoo/zoo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -189,6 +190,63 @@ void main() {
     await tester.tap(find.text('ไปจับ'));
     await settle();
     expect(find.text('จับ!'), findsOneWidget);
+  });
+
+  testWidgets('the picker shows the animals of one zone at a time', (tester) async {
+    tester.view.physicalSize = const Size(393, 851);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await GameState.load();
+    ['cow', 'zebra', 'shark'].map((id) => speciesById[id]!).forEach(state.addCaught);
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> choose(String zone) async {
+      await tester.tap(find.bySemanticsLabel(RegExp('^เลือกโซน')));
+      await settle();
+      await tester.tap(find.widgetWithText(MenuItemButton, zone));
+      await settle();
+    }
+
+    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await settle();
+    await tester.tap(find.bySemanticsLabel('คอกว่าง วางสัตว์').first);
+    await settle();
+    // Starts with those that like the savanna, where the pen is.
+    expect(find.bySemanticsLabel('เลือกโซน ตอนนี้ทุ่งหญ้า'), findsOneWidget);
+    expect(find.text('ม้าลาย'), findsWidgets);
+    expect(find.text('วัว'), findsNothing);
+
+    // The painted picture shows after a second and until the finger lifts.
+    final finger = await tester.startGesture(tester.getCenter(find.text('ม้าลาย').first));
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byType(AnimalPicture), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(AnimalPicture), findsOneWidget);
+    await finger.moveBy(const Offset(60, 200));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(AnimalPicture), findsOneWidget);
+    await finger.up();
+    await tester.pump();
+    expect(find.byType(AnimalPicture), findsNothing);
+
+    await choose('ฟาร์ม');
+    expect(find.text('วัว'), findsWidgets);
+    expect(find.text('ม้าลาย'), findsNothing);
+    // A fish cannot live here, so there is nothing to put in the pen.
+    await choose('ทะเลสาบ');
+    expect(find.text('ต้องอยู่ในน้ำ'), findsOneWidget);
+    expect(find.text('วางลง'), findsNothing);
+    expect(find.text('ไม่มีตัวที่วางได้ ลองเลือกโซนอื่นด้านบน'), findsOneWidget);
+    await choose('ทุกโซน');
+    expect(find.text('ม้าลาย'), findsWidgets);
+    expect(find.text('วัว'), findsWidgets);
+    await tester.tap(find.text('ลูกผสม'));
+    await settle();
+    expect(find.text('ยังไม่มีลูกผสม ลองไปหน้ารวมร่าง'), findsOneWidget);
   });
 
   testWidgets('the globe leads to an animal and counts it once caught', (tester) async {

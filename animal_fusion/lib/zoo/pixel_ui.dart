@@ -110,6 +110,33 @@ Future<bool> showAnimalCard(BuildContext context, Creature c, {int? hearts, Stri
   return chosen ?? false;
 }
 
+/// The painted picture of an animal where it lives.
+class AnimalPicture extends StatelessWidget {
+  const AnimalPicture(this.creature, {super.key});
+
+  final Creature creature;
+
+  /// Loads the pictures, so that they are there the moment they are shown.
+  static void prepare(BuildContext context, Creature c) {
+    for (final name in [c.asset, c.shape.habitat]) {
+      precacheImage(AssetImage(name), context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: const Border(bottom: BorderSide(color: dusk, width: 3)),
+            image: DecorationImage(
+                image: AssetImage(creature.shape.habitat), fit: BoxFit.cover, alignment: Alignment.bottomCenter),
+          ),
+          child: Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), child: CreatureView(creature)),
+        ),
+      );
+}
+
 class _AnimalCard extends StatelessWidget {
   const _AnimalCard(this.creature, this.hearts, this.note, this.action);
 
@@ -126,17 +153,7 @@ class _AnimalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: const Border(bottom: BorderSide(color: dusk, width: 3)),
-                image: DecorationImage(
-                    image: AssetImage(c.shape.habitat), fit: BoxFit.cover, alignment: Alignment.bottomCenter),
-              ),
-              child: Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), child: CreatureView(c)),
-            ),
-          ),
+          AnimalPicture(c),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             child: Column(

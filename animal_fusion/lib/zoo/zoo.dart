@@ -192,6 +192,8 @@ class Zoo extends ChangeNotifier {
   /// Time of day in hours.
   double get hour => openHour + clock / _hourLength;
 
+  bool get isDark => hour >= 18.5;
+
   /// The animals have gone to sleep.
   bool get asleep => hour >= 19;
 
