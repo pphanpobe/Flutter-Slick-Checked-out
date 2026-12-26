@@ -292,14 +292,14 @@ void main() {
     await tester.pumpWidget(AnimalFusionApp(state: state));
     await tester.tap(find.text('ออกจับ'));
     await fly(tester);
-    expect(find.text('จับแล้ว 4/100'), findsOneWidget);
+    expect(find.text('จับแล้ว 4/120'), findsOneWidget);
     expect(find.bySemanticsLabel('ช้าง'), findsNothing);
 
-    await tester.tap(find.bySemanticsLabel('เอเชียตะวันออกเฉียงใต้ จับแล้ว 1 จาก 10'));
+    await tester.tap(find.bySemanticsLabel('เอเชียตะวันออกเฉียงใต้ จับแล้ว 1 จาก 16'));
     await fly(tester);
-    await tester.tap(find.bySemanticsLabel('ไทย จับแล้ว 0 จาก 3'));
+    await tester.tap(find.bySemanticsLabel('ไทย จับแล้ว 0 จาก 4'));
     await fly(tester);
-    expect(find.text('ไทย 0/3'), findsOneWidget);
+    expect(find.text('ไทย 0/4'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('ช้าง'));
     await fly(tester);
     expect(find.text('อยู่ที่ไทย'), findsOneWidget);
@@ -308,7 +308,7 @@ void main() {
     state.addCaught(speciesById['elephant']!);
     await tester.tap(find.text('‹ กลับ'));
     await fly(tester);
-    expect(find.text('ไทย 1/3'), findsOneWidget);
+    expect(find.text('ไทย 1/4'), findsOneWidget);
     // It can be looked at again, but not caught twice.
     await tester.tap(find.bySemanticsLabel('ช้าง จับแล้ว'));
     await fly(tester);
