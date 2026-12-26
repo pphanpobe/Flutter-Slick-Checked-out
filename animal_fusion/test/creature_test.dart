@@ -1,43 +1,51 @@
+import 'dart:io';
+
 import 'package:animal_fusion/creature.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final pure = [for (final s in allSpecies) Creature.pure(s)];
+  final book = FusionBook(File('assets/pairs.txt').readAsStringSync());
 
-  test('every region has six uniquely identified species and a mascot', () {
-    expect(speciesById.length, allSpecies.length);
+  test('there are 100 species and every region has a mascot of its own', () {
+    expect(allSpecies.length, 100);
+    expect(speciesById.length, 100);
     for (final r in Region.values) {
-      expect(allSpecies.where((s) => s.region == r).length, 6);
-      expect(speciesById[regionInfo[r]!.mascot], isNotNull);
+      expect(speciesById[regionInfo[r]!.mascot]?.region, r);
     }
   });
 
-  test('every pair makes its own animal with its own name', () {
-    final codes = <String>{};
+  test('every animal and hybrid has artwork, and no artwork is unused', () {
+    final used = {for (final s in allSpecies) Creature.pure(s).asset, for (final c in book.all) c.asset};
+    final files = {
+      for (final f in Directory('assets/animals').listSync())
+        if (f.path.endsWith('.webp')) f.path,
+    };
+    expect(used.difference(files), isEmpty);
+    expect(files.difference(used), isEmpty);
+  });
+
+  test('hybrids do not depend on order and have their own names', () {
     final names = {for (final s in allSpecies) s.name};
-    for (final a in pure) {
-      for (final b in pure) {
-        if (a == b) continue;
-        final child = fuse(a, b);
-        expect(child.isPure, isFalse);
-        expect(child, fuse(a, b));
-        expect(codes.add(child.code), isTrue);
-        expect(names.add(child.name), isTrue, reason: '${a.name}+${b.name} = ${child.name}');
-        expect(Creature.decode(child.code), child);
+    for (final c in book.all) {
+      expect(book.fuse(c.shape, c.coat!), c);
+      expect(book.fuse(c.coat!, c.shape), c);
+      expect(book.decode(c.id), c);
+      expect(names.add(c.name), isTrue, reason: '${c.id} = ${c.name}');
+    }
+  });
+
+  test('any two different animals can fuse', () {
+    for (final a in allSpecies) {
+      for (final b in allSpecies) {
+        expect(book.fuse(a, b), a == b ? isNull : isNotNull, reason: '${a.id}+${b.id}');
       }
     }
-    expect(codes.length, 48 * 47);
-  });
-
-  test('hybrids can be fused again', () {
-    final child = fuse(fuse(pure[0], pure[1]), fuse(pure[2], pure[3]));
-    expect(child.head.id, 'lion');
-    expect(child.ancestors.length, greaterThan(2));
+    expect(book.all.length, 4950);
   });
 
   test('unknown saved data is ignored', () {
-    expect(Creature.decode('lion.dodo.lion.lion.lion.lion'), isNull);
-    expect(Creature.decode('lion'), isNull);
+    expect(book.decode('lion_dodo'), isNull);
+    expect(book.decode('lion'), isNull);
   });
 }

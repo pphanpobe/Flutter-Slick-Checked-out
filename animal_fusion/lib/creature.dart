@@ -1,74 +1,73 @@
+import 'package:flutter/services.dart';
+
 import 'species.dart';
 
-/// An animal described by which species each of its parts comes from.
-/// A pure animal has the same species in every slot.
+/// One animal, or a fusion of two.
 class Creature {
-  const Creature({required this.head, required this.body, required this.coat, required this.mark, required this.tail, required this.back});
+  const Creature.pure(this.shape) : coat = null;
+  const Creature._(this.shape, this.coat);
 
-  const Creature.pure(Species s) : this(head: s, body: s, coat: s, mark: s, tail: s, back: s);
+  /// Gives the body shape.
+  final Species shape;
 
-  /// Returns null for data that no longer matches a known species.
-  static Creature? decode(String code) {
-    final parts = code.split('.').map((id) => speciesById[id]).toList();
-    if (parts.length != 6 || parts.contains(null)) return null;
-    final p = parts.cast<Species>();
-    return Creature(head: p[0], body: p[1], coat: p[2], mark: p[3], tail: p[4], back: p[5]);
+  /// Lends its coat, horns, wings and so on; null for a pure animal.
+  final Species? coat;
+
+  bool get isPure => coat == null;
+
+  String get id => isPure ? shape.id : '${shape.id}_${coat!.id}';
+
+  String get asset => 'assets/animals/$id.webp';
+
+  String get name => isPure ? shape.name : '${shape.front}${coat!.end}';
+
+  int get power => _stat((s) => s.power);
+  int get speed => _stat((s) => s.speed);
+  int get brain => _stat((s) => s.brain);
+  int get tough => _stat((s) => s.tough);
+
+  /// Hybrids lean towards the stronger parent.
+  int _stat(int Function(Species) of) {
+    if (isPure) return of(shape);
+    final x = of(shape), y = of(coat!);
+    return ((x > y ? 2 * x + y : x + 2 * y) / 3).round();
   }
-
-  final Species head, body, coat, mark, tail, back;
-
-  List<Species> get slots => [head, body, coat, mark, tail, back];
-
-  String get code => slots.map((s) => s.id).join('.');
-
-  Set<Species> get ancestors => slots.toSet();
-
-  bool get isPure => ancestors.length == 1;
-
-  String get name {
-    if (isPure) return head.name;
-    // A repeated fusion can end up with one species' head and body.
-    final stem = head == body ? head.name : '${head.front}${body.end}';
-    final extra = ancestors.difference({head, body});
-    return extra.isEmpty && head != body ? stem : '$stem ลาย${(extra.isEmpty ? mark : extra.first).front}';
-  }
-
-  int get power => body.power;
-  int get speed => tail.speed;
-  int get brain => head.brain;
-  int get tough => coat.tough;
 
   @override
-  bool operator ==(Object other) => other is Creature && other.code == code;
+  bool operator ==(Object other) => other is Creature && other.id == id;
 
   @override
-  int get hashCode => code.hashCode;
+  int get hashCode => id.hashCode;
 }
 
-/// Fuses [a] and [b]. The result is always the same for the same ordered pair;
-/// swapping them gives a different animal.
-Creature fuse(Creature a, Creature b) {
-  final h = _hash('${a.code}+${b.code}');
-  // With the same body shape, A's coat would make the result look just like A.
-  final coatFromA = h & 1 == 0 && a.body.look.body != b.body.look.body;
-  final aHasBack = a.back.look.back != Back.none;
-  final bHasBack = b.back.look.back != Back.none;
-  final backFromA = aHasBack && (!bHasBack || h & 2 == 0);
-  return Creature(
-    head: a.head,
-    body: b.body,
-    coat: coatFromA ? a.coat : b.coat,
-    mark: coatFromA ? b.mark : a.mark,
-    tail: b.tail.look.tail == Tail.none ? a.tail : b.tail,
-    back: backFromA ? a.back : b.back,
-  );
-}
-
-/// FNV-1a: unlike String.hashCode, stable across app versions.
-int _hash(String s) {
-  var h = 0x811c9dc5;
-  for (final c in s.codeUnits) {
-    h = ((h ^ c) * 0x01000193) & 0xffffffff;
+/// The hybrid for every pair of species, and which parent gives its shape.
+class FusionBook {
+  /// Each line of [pairs] is `<shape id>_<coat id>`.
+  FusionBook(String pairs) {
+    for (final line in pairs.split('\n')) {
+      final ids = line.trim().split('_');
+      if (ids.length != 2) continue;
+      final hybrid = Creature._(speciesById[ids[0]]!, speciesById[ids[1]]!);
+      _byParents[{hybrid.shape, hybrid.coat!}.key] = hybrid;
+      _byId[hybrid.id] = hybrid;
+    }
   }
-  return h ^ (h >> 15);
+
+  static Future<FusionBook> load() async => FusionBook(await rootBundle.loadString('assets/pairs.txt'));
+
+  final _byParents = <String, Creature>{};
+  final _byId = <String, Creature>{};
+
+  Iterable<Creature> get all => _byId.values;
+
+  /// The same two animals give the same result in either order; null for an
+  /// animal with itself.
+  Creature? fuse(Species a, Species b) => _byParents[{a, b}.key];
+
+  /// Returns null for saved ids that no longer exist.
+  Creature? decode(String id) => _byId[id];
+}
+
+extension on Set<Species> {
+  String get key => (map((s) => s.id).toList()..sort()).join('_');
 }

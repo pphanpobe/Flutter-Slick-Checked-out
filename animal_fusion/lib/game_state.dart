@@ -8,23 +8,25 @@ import 'species.dart';
 
 /// Everything the player has found, saved on the device after each change.
 class GameState extends ChangeNotifier {
-  GameState._(this._prefs, this.caught, this.hybrids);
+  GameState._(this._prefs, this.book, this.caught, this.hybrids);
 
-  static const starters = ['lion', 'penguin', 'panda'];
+  static const starters = ['tiger', 'panda', 'corgi', 'eagle'];
   static const _caughtKey = 'caught';
   static const _hybridsKey = 'hybrids';
 
   static Future<GameState> load() async {
     final prefs = await SharedPreferences.getInstance();
+    final book = await FusionBook.load();
     final caught = {
       ...starters,
       ...?prefs.getStringList(_caughtKey)?.where(speciesById.containsKey),
     };
-    final hybrids = (prefs.getStringList(_hybridsKey) ?? []).map(Creature.decode).nonNulls.toList();
-    return GameState._(prefs, caught, hybrids);
+    final hybrids = (prefs.getStringList(_hybridsKey) ?? []).map(book.decode).nonNulls.toList();
+    return GameState._(prefs, book, caught, hybrids);
   }
 
   final SharedPreferences _prefs;
+  final FusionBook book;
   final Set<String> caught;
 
   /// Oldest first.
@@ -46,7 +48,7 @@ class GameState extends ChangeNotifier {
   bool addHybrid(Creature c) {
     if (c.isPure || hybrids.contains(c)) return false;
     hybrids.add(c);
-    _prefs.setStringList(_hybridsKey, [for (final h in hybrids) h.code]);
+    _prefs.setStringList(_hybridsKey, [for (final h in hybrids) h.id]);
     notifyListeners();
     return true;
   }

@@ -19,7 +19,9 @@ void main() {
     await tester.tap(fuseButton);
     await tester.pumpAndSettle();
     expect(find.text('ได้สัตว์ชนิดใหม่!'), findsOneWidget);
-    expect(find.text('สิงกวิน'), findsOneWidget);
+    final hybrid = state.book.fuse(speciesById['tiger']!, speciesById['panda']!)!;
+    expect(state.hybrids, [hybrid]);
+    expect(find.text(hybrid.name), findsOneWidget);
     expect((await GameState.load()).hybrids, state.hybrids);
 
     await tester.ensureVisible(find.text('รวมร่างคู่อื่น'));
@@ -34,22 +36,22 @@ void main() {
 
   testWidgets('three misses let the animal flee, a hit catches it', (tester) async {
     final state = await GameState.load();
-    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.ocean, state: state, random: _Fixed(.999))));
+    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.snow, state: state, random: _Fixed(.999))));
     // The target sits at the far right, so throwing at once always misses.
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('จับ!'));
       await tester.pump();
     }
     expect(find.textContaining('หนีไปแล้ว'), findsOneWidget);
-    expect(state.caughtIn(Region.ocean), 0);
+    expect(state.caughtIn(Region.snow), 0);
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.ocean, state: state, random: _Fixed(0))));
+    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.snow, state: state, random: _Fixed(0))));
     await tester.tap(find.text('จับ!'));
     await tester.pump();
     expect(find.textContaining('ได้แล้ว'), findsOneWidget);
-    expect(state.caughtIn(Region.ocean), 1);
-    expect((await GameState.load()).caughtIn(Region.ocean), 1);
+    expect(state.caughtIn(Region.snow), 1);
+    expect((await GameState.load()).caughtIn(Region.snow), 1);
   });
 
   testWidgets('screens fit a small phone with large text', (tester) async {
@@ -63,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ออกจับ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('แอฟริกา').last);
+    await tester.tap(find.text(regionInfo[Region.home]!.name).last);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

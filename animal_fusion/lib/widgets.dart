@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'creature.dart';
-import 'creature_painter.dart';
+import 'creature_view.dart';
 import 'theme.dart';
 
 class CreatureTile extends StatelessWidget {
@@ -35,7 +35,7 @@ class CreatureTile extends StatelessWidget {
 const creatureGrid = SliverGridDelegateWithMaxCrossAxisExtent(
     maxCrossAxisExtent: 130, mainAxisExtent: 134, crossAxisSpacing: 10, mainAxisSpacing: 10);
 
-/// Stats and where each part of the animal came from.
+/// A fact or the two parents, then the stats.
 class CreatureFacts extends StatelessWidget {
   const CreatureFacts(this.creature, {super.key});
 
@@ -49,9 +49,9 @@ class CreatureFacts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (c.isPure)
-          Text(c.head.fact, textAlign: TextAlign.center, style: text.bodyMedium)
+          Text(c.shape.fact, textAlign: TextAlign.center, style: text.bodyMedium)
         else
-          Text('หัว${c.head.name} ตัว${c.body.name}\nสี${c.coat.name} ลาย${c.mark.name}',
+          Text('${c.shape.name} + ${c.coat!.name}',
               textAlign: TextAlign.center, style: text.bodyMedium),
         const SizedBox(height: 12),
         _stat(context, 'พลัง', c.power, const Color(0xFFE4572E)),

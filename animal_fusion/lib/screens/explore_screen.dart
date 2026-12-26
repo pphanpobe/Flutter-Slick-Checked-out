@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../creature.dart';
-import '../creature_painter.dart';
+import '../creature_view.dart';
 import '../game_state.dart';
 import '../species.dart';
 import '../theme.dart';
