@@ -1,0 +1,64 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'creature.dart';
+import 'species.dart';
+
+/// Everything the player has found, saved on the device after each change.
+class GameState extends ChangeNotifier {
+  GameState._(this._prefs, this.caught, this.hybrids);
+
+  static const starters = ['lion', 'penguin', 'panda'];
+  static const _caughtKey = 'caught';
+  static const _hybridsKey = 'hybrids';
+
+  static Future<GameState> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final caught = {
+      ...starters,
+      ...?prefs.getStringList(_caughtKey)?.where(speciesById.containsKey),
+    };
+    final hybrids = (prefs.getStringList(_hybridsKey) ?? []).map(Creature.decode).nonNulls.toList();
+    return GameState._(prefs, caught, hybrids);
+  }
+
+  final SharedPreferences _prefs;
+  final Set<String> caught;
+
+  /// Oldest first.
+  final List<Creature> hybrids;
+
+  bool hasCaught(Species s) => caught.contains(s.id);
+
+  int caughtIn(Region r) => allSpecies.where((s) => s.region == r && hasCaught(s)).length;
+
+  /// Returns true if the species is new to the player.
+  bool addCaught(Species s) {
+    if (!caught.add(s.id)) return false;
+    _prefs.setStringList(_caughtKey, caught.toList());
+    notifyListeners();
+    return true;
+  }
+
+  /// Returns true if the hybrid is new to the player.
+  bool addHybrid(Creature c) {
+    if (c.isPure || hybrids.contains(c)) return false;
+    hybrids.add(c);
+    _prefs.setStringList(_hybridsKey, [for (final h in hybrids) h.code]);
+    notifyListeners();
+    return true;
+  }
+
+  /// Picks who shows up in [region], favouring animals not caught yet and
+  /// never repeating [previous].
+  Species encounter(Region region, Random random, {Species? previous}) {
+    final pool = [
+      for (final s in allSpecies)
+        if (s.region == region && s != previous)
+          for (var i = 0; i < (hasCaught(s) ? 1 : 4) * (4 - s.rarity); i++) s,
+    ];
+    return pool[random.nextInt(pool.length)];
+  }
+}
