@@ -90,7 +90,18 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
     final info = regionInfo[widget.region]!;
     return Scaffold(
       backgroundColor: info.sky,
-      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(info.name, style: Theme.of(context).textTheme.titleMedium)),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: Center(child: BackButton(style: IconButton.styleFrom(backgroundColor: paper.withValues(alpha: .85)))),
+        title: DecoratedBox(
+          decoration: BoxDecoration(color: paper.withValues(alpha: .85), borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Text(info.name, style: Theme.of(context).textTheme.titleMedium),
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -99,13 +110,23 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // Runs on under the panel's rounded corners.
                   Positioned(
-                    left: -60,
-                    right: -60,
-                    bottom: -40,
-                    height: box.maxHeight * .5,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: info.ground, borderRadius: const BorderRadius.vertical(top: Radius.elliptical(320, 90))),
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    bottom: -28,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 500),
+                      child: Image.asset(
+                        _animal.habitat,
+                        key: ValueKey(_animal.id),
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.bottomCenter,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
                   AnimatedBuilder(
@@ -116,8 +137,17 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
                       final hop = _phase == _Phase.aiming ? sin(t * 4).abs() * 14 : 0.0;
                       return Positioned(
                         left: (box.maxWidth - size) / 2 * (1 + roam * .8),
-                        bottom: box.maxHeight * .16 + hop,
-                        child: Transform.flip(flipX: _phase == _Phase.aiming && cos(t) < 0, child: child),
+                        bottom: box.maxHeight * .06,
+                        child: Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            if (widget.region != Region.water && _phase != _Phase.fled) _shadow(size * .7),
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 4 + hop),
+                              child: Transform.flip(flipX: _phase == _Phase.aiming && cos(t) < 0, child: child),
+                            ),
+                          ],
+                        ),
                       );
                     },
                     child: AnimatedOpacity(
@@ -142,6 +172,17 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _shadow(double width) {
+    return Container(
+      width: width,
+      height: width * .12,
+      decoration: const ShapeDecoration(
+        shape: OvalBorder(),
+        shadows: [BoxShadow(color: Colors.black38, blurRadius: 12, spreadRadius: -4)],
       ),
     );
   }

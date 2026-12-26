@@ -25,6 +25,11 @@ void main() {
     expect(files.difference(used), isEmpty);
   });
 
+  test('every animal has a habitat backdrop', () {
+    final files = {for (final f in Directory('assets/habitats').listSync()) f.path};
+    expect(files, {for (final s in allSpecies) s.habitat});
+  });
+
   test('hybrids do not depend on order and have their own names', () {
     final names = {for (final s in allSpecies) s.name};
     for (final c in book.all) {
@@ -42,6 +47,13 @@ void main() {
       }
     }
     expect(book.all.length, 4950);
+  });
+
+  test('saved hybrids survive a redraw that swaps their parents', () {
+    for (final c in book.all) {
+      expect(book.decode(c.id), c);
+      expect(book.decode('${c.coat!.id}_${c.shape.id}'), c);
+    }
   });
 
   test('unknown saved data is ignored', () {

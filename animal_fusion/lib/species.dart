@@ -39,6 +39,9 @@ class Species {
   final int brain;
   final int tough;
   final String fact;
+
+  /// Backdrop shown while catching it.
+  String get habitat => 'assets/habitats/$id.webp';
 }
 
 const allSpecies = <Species>[
