@@ -91,7 +91,7 @@ void main() {
     zoo.visit(Mood.love);
     zoo.pass(Zoo.dayLength);
     await tester.pump();
-    await tester.tap(find.text('ค่ำแล้ว ปิดสวนดูผลวันนี้'));
+    await tester.tap(find.text('สวนปิดแล้ว ดูผลวันนี้'));
     await tester.pumpAndSettle();
     expect(find.text('ปิดสวนวันที่ 1'), findsOneWidget);
     expect(find.text('คนดู 1 ครั้ง'), findsOneWidget);
@@ -101,11 +101,16 @@ void main() {
     await tester.pump();
     expect((zoo.day, zoo.visits), (2, 0));
     expect(find.text('วันที่ 2'), findsWidgets);
+    expect(find.text('07:30'), findsOneWidget);
+    expect(find.text('ประตูเปิด 8 โมงเช้า'), findsOneWidget);
+    zoo.pass(60);
+    await tester.pump();
+    expect(find.text('ประตูเปิด 8 โมงเช้า'), findsNothing);
   });
 
   testWidgets('three misses let the animal flee, a hit catches it', (tester) async {
     final state = await GameState.load();
-    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.snow, state: state, random: _Fixed(.999))));
+    await tester.pumpWidget(MaterialApp(home: CatchScreen(animal: speciesById['penguin']!, state: state, random: _Fixed(.999))));
     // The target sits at the far right, so throwing at once always misses.
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('จับ!'));
@@ -113,9 +118,12 @@ void main() {
     }
     expect(find.textContaining('หนีไปแล้ว'), findsOneWidget);
     expect(state.caughtIn(Region.snow), 0);
+    await tester.tap(find.text('ลองใหม่'));
+    await tester.pump();
+    expect(find.text('จับ!'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(MaterialApp(home: CatchScreen(region: Region.snow, state: state, random: _Fixed(0))));
+    await tester.pumpWidget(MaterialApp(home: CatchScreen(animal: speciesById['penguin']!, state: state, random: _Fixed(0))));
     await tester.tap(find.text('จับ!'));
     await tester.pump();
     expect(find.textContaining('ได้แล้ว'), findsOneWidget);
@@ -169,13 +177,75 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tester.tap(find.text('ออกจับ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(regionInfo[Region.home]!.name).last);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await fly(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^เอเชียตะวันออกเฉียงใต้ จับ')));
+    await fly(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^ไทย จับ')));
+    await fly(tester);
+    await tester.tap(find.bySemanticsLabel('ช้าง'));
+    await settle();
+    await tester.ensureVisible(find.text('ไปจับ'));
+    await settle();
+    await tester.tap(find.text('ไปจับ'));
+    await settle();
     expect(find.text('จับ!'), findsOneWidget);
   });
+
+  testWidgets('the globe leads to an animal and counts it once caught', (tester) async {
+    tester.view.physicalSize = const Size(393, 851);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await GameState.load();
+    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await tester.tap(find.text('ออกจับ'));
+    await fly(tester);
+    expect(find.text('จับแล้ว 4/100'), findsOneWidget);
+    expect(find.bySemanticsLabel('ช้าง'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('เอเชียตะวันออกเฉียงใต้ จับแล้ว 1 จาก 10'));
+    await fly(tester);
+    await tester.tap(find.bySemanticsLabel('ไทย จับแล้ว 0 จาก 3'));
+    await fly(tester);
+    expect(find.text('ไทย 0/3'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('ช้าง'));
+    await fly(tester);
+    expect(find.text('อยู่ที่ไทย'), findsOneWidget);
+    await tester.tap(find.text('ไปจับ'));
+    await fly(tester);
+    state.addCaught(speciesById['elephant']!);
+    await tester.tap(find.text('‹ กลับ'));
+    await fly(tester);
+    expect(find.text('ไทย 1/3'), findsOneWidget);
+    // It can be looked at again, but not caught twice.
+    await tester.tap(find.bySemanticsLabel('ช้าง จับแล้ว'));
+    await fly(tester);
+    expect(find.text('ไปจับ'), findsNothing);
+    await tester.tap(find.text('ปิด'));
+    await fly(tester);
+
+    await tester.tap(find.text('‹ เอเชียตะวันออกเฉียงใต้'));
+    await fly(tester);
+    await tester.tap(find.text('‹ ทั้งโลก'));
+    await fly(tester);
+    expect(find.text('‹ ทั้งโลก'), findsNothing);
+    // Spinning the globe brings other parts of the world to the front.
+    expect(find.bySemanticsLabel(RegExp('^อเมริกาใต้')), findsNothing);
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.bySemanticsLabel(RegExp('^ลูกโลก')), const Offset(300, 0), warnIfMissed: false);
+      await fly(tester);
+    }
+    expect(find.bySemanticsLabel(RegExp('^อเมริกาใต้')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// Lets the globe finish turning. Its pictures only arrive in real time.
+Future<void> fly(WidgetTester tester) async {
+  for (var i = 0; i < 26; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    // The last few get more time, so that the final picture is there.
+    await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: i < 20 ? 4 : 40)));
+  }
 }
 
 class _Fixed implements Random {

@@ -42,7 +42,7 @@ class _ZooScreenState extends State<ZooScreen> {
       await _offer(pen);
     } else if (animal == null) {
       await PickerScreen.open(context, widget.state, widget.park, pen);
-    } else if (await showAnimalCard(context, animal, hearts: pen.hearts, canEdit: true) && mounted) {
+    } else if (await showAnimalCard(context, animal, hearts: pen.hearts, action: 'จัดคอก') && mounted) {
       final last = await PenScreen.open(context, widget.state, widget.park, pen);
       // Follow an animal that moved to another zone.
       if (last != null && mounted) _pages.jumpToPage(last.zone.index);
@@ -96,8 +96,15 @@ class _ZooScreenState extends State<ZooScreen> {
                   child: ListenableBuilder(
                     listenable: _zoo,
                     builder: (context, _) => _zoo.closingTime
-                        ? FilledButton(onPressed: widget.onCloseDay, child: const Text('ค่ำแล้ว ปิดสวนดูผลวันนี้'))
-                        : const SizedBox.shrink(),
+                        ? FilledButton(onPressed: widget.onCloseDay, child: const Text('สวนปิดแล้ว ดูผลวันนี้'))
+                        : _zoo.isOpen
+                            ? const SizedBox.shrink()
+                            : Center(
+                                child: PixelBox(
+                                  child: Text('ประตูเปิด ${Zoo.openHour} โมงเช้า',
+                                      textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+                                ),
+                              ),
                   ),
                 ),
               ],
@@ -188,11 +195,11 @@ class _Status extends StatelessWidget {
                 Text(zoo.lovePercent == null ? 'รอคนดู' : 'ชอบ ${zoo.lovePercent}%', style: bold),
               ])),
               tag(Row(children: [
-                PixImage.icon(PixIcon.sun),
+                PixImage.icon(zoo.hour < 18.5 ? PixIcon.sun : PixIcon.moon),
                 const SizedBox(width: 6),
                 Text('วันที่ ${zoo.day}', style: bold),
-                const SizedBox(width: 6),
-                SizedBox(width: 34, child: PixelBar(zoo.clock / Zoo.dayLength, color: mango, height: 10)),
+                const SizedBox(width: 8),
+                Text(zoo.timeOfDay, semanticsLabel: 'เวลา ${zoo.timeOfDay} น.', style: bold),
               ])),
             ],
           ),

@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,16 +52,5 @@ class GameState extends ChangeNotifier {
     _prefs.setStringList(_hybridsKey, [for (final h in hybrids) h.id]);
     notifyListeners();
     return true;
-  }
-
-  /// Picks who shows up in [region], favouring animals not caught yet and
-  /// never repeating [previous].
-  Species encounter(Region region, Random random, {Species? previous}) {
-    final pool = [
-      for (final s in allSpecies)
-        if (s.region == region && s != previous)
-          for (var i = 0; i < (hasCaught(s) ? 1 : 4) * (4 - s.rarity); i++) s,
-    ];
-    return pool[random.nextInt(pool.length)];
   }
 }

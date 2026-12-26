@@ -442,8 +442,8 @@ class _Sketch {
     }
     if (o.face.ears == Ears.big) {
       final e = o.face.ear ?? mix(headColor, 0xFF5A4A80, .18);
-      blob(x + r + 1, y, 4.5, 5.5, e);
-      blob(x + r + 1, y + .5, 2.5, 3.5, o.face.inner);
+      blob(x + r + .5, y - .5, 3.6, 4.5, e);
+      blob(x + r + .5, y, 1.8, 2.7, o.face.inner);
     }
   }
 

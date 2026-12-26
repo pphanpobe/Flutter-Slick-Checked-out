@@ -58,6 +58,19 @@ class Hearts extends StatelessWidget {
       );
 }
 
+/// One to three stars; animals with more are harder to catch.
+class Rarity extends StatelessWidget {
+  const Rarity(this.stars, {super.key});
+
+  final int stars;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'หายากระดับ $stars จาก 3',
+        child: Row(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < stars; i++) PixImage.icon(PixIcon.star)]),
+      );
+}
+
 class CoinCount extends StatelessWidget {
   const CoinCount(this.coins, {super.key, this.size = 17});
 
@@ -82,27 +95,28 @@ void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
   ..showSnackBar(SnackBar(content: Text(message, textAlign: TextAlign.center), duration: const Duration(milliseconds: 1800)));
 
-/// Pops up the painted picture of [c] in its habitat. Completes with true if
-/// the player wants to look after its pen.
-Future<bool> showAnimalCard(BuildContext context, Creature c, {int? hearts, bool canEdit = false}) async {
-  final edit = await showDialog<bool>(
+/// Pops up the painted picture of [c] in its habitat, with an extra [note].
+/// Completes with true if the player chooses [action].
+Future<bool> showAnimalCard(BuildContext context, Creature c, {int? hearts, String? note, String? action}) async {
+  final chosen = await showDialog<bool>(
     context: context,
     builder: (context) => Dialog(
       insetPadding: const EdgeInsets.all(18),
       backgroundColor: paper,
       shape: goldFrame,
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _AnimalCard(c, hearts, canEdit)),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _AnimalCard(c, hearts, note, action)),
     ),
   );
-  return edit ?? false;
+  return chosen ?? false;
 }
 
 class _AnimalCard extends StatelessWidget {
-  const _AnimalCard(this.creature, this.hearts, this.canEdit);
+  const _AnimalCard(this.creature, this.hearts, this.note, this.action);
 
   final Creature creature;
   final int? hearts;
-  final bool canEdit;
+  final String? note;
+  final String? action;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +142,13 @@ class _AnimalCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(c.name, style: text.headlineSmall),
+                Row(
+                  children: [
+                    Expanded(child: Text(c.name, style: text.headlineSmall)),
+                    if (c.isPure) Rarity(c.shape.rarity),
+                  ],
+                ),
+                if (note case final note?) Text(note, style: text.titleMedium),
                 if (hearts case final hearts?)
                   Padding(padding: const EdgeInsets.only(bottom: 6), child: Hearts(hearts, scale: 3)),
                 Text(c.isPure ? c.shape.fact : 'ลูกผสม ${c.shape.name} + ${c.coat!.name}', style: text.bodyMedium),
@@ -138,9 +158,9 @@ class _AnimalCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('ปิด'))),
-                    if (canEdit) ...[
+                    if (action case final action?) ...[
                       const SizedBox(width: 10),
-                      Expanded(child: FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('จัดคอก'))),
+                      Expanded(child: FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action))),
                     ],
                   ],
                 ),

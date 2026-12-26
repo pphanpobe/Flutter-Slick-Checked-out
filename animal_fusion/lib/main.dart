@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'game_state.dart';
 import 'screens/book_screen.dart';
 import 'screens/day_screen.dart';
-import 'screens/explore_screen.dart';
+import 'screens/globe_screen.dart';
 import 'screens/lab_screen.dart';
 import 'screens/zoo_screen.dart';
 import 'theme.dart';
@@ -69,7 +69,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final screens = [
       ZooScreen(park: _park, state: widget.state, onCloseDay: () => setState(() => _tab = 4)),
-      ExploreScreen(state: widget.state),
+      GlobeScreen(state: widget.state),
       LabScreen(state: widget.state),
       BookScreen(state: widget.state),
       DayScreen(park: _park, state: widget.state, onNextDay: () => setState(() => _tab = 0)),

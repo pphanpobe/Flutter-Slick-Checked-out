@@ -48,13 +48,14 @@ Look lookOf(Creature c) {
 
 /// Shows one pixel picture, [scale] screen points to a pixel.
 class PixImage extends StatelessWidget {
-  const PixImage(this.width, this.height, this.load, {super.key, this.scale = 2, this.opacity = 1});
+  const PixImage(this.width, this.height, this.load, {super.key, this.scale = 2, this.opacity = 1, this.tint});
 
   PixImage.icon(PixIcon icon, {Key? key, double scale = 2})
       : this(_sizes[icon]!.$1, _sizes[icon]!.$2, () => PixCache.instance.icon(icon), key: key, scale: scale);
 
-  PixImage.sprite(Creature c, {Key? key, double scale = 2, double opacity = 1})
-      : this(spriteWidth, spriteHeight, () => PixCache.instance.sprite(c), key: key, scale: scale, opacity: opacity);
+  PixImage.sprite(Creature c, {Key? key, double scale = 2, double opacity = 1, Color? tint, int frame = 0})
+      : this(spriteWidth, spriteHeight, () => PixCache.instance.sprite(c, frame),
+            key: key, scale: scale, opacity: opacity, tint: tint);
 
   PixImage.zone(Zone zone, {Key? key, double scale = 2})
       : this(18, 18, () => PixCache.instance.image(('zone icon', zone), () => paintZoneIcon(zone)), key: key, scale: scale);
@@ -73,6 +74,9 @@ class PixImage extends StatelessWidget {
   final double scale;
   final double opacity;
 
+  /// Paints the whole shape in one colour.
+  final Color? tint;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: PixCache.instance,
@@ -82,6 +86,8 @@ class PixImage extends StatelessWidget {
           height: height * scale,
           fit: BoxFit.fill,
           filterQuality: FilterQuality.none,
+          color: tint,
+          colorBlendMode: BlendMode.srcIn,
           opacity: opacity == 1 ? null : AlwaysStoppedAnimation(opacity),
         ),
       );

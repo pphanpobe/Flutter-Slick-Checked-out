@@ -94,8 +94,10 @@ class Stroller {
 
   bool get walking => rest <= 0;
 
-  void step(double dt, Random random) {
-    if (rest > 0) {
+  void step(double dt, Random random, {bool asleep = false}) {
+    if (asleep) {
+      rest = max(rest, 1);
+    } else if (rest > 0) {
       rest -= dt;
     } else if ((_to - x).abs() < 1) {
       rest = 1 + random.nextDouble() * 3;
@@ -128,13 +130,13 @@ class Crowd {
     for (final pen in zoo.pensIn(zone)) {
       if (pen.animal != null) {
         for (final s in strollersIn(pen)) {
-          s.step(dt, _random);
+          s.step(dt, _random, asleep: zoo.asleep);
         }
       }
     }
     if ((_nextEntry -= dt) < 0) {
       _nextEntry = 1.6 + _random.nextDouble() * 2;
-      if (visitors.length < _room && !zoo.closingTime) _enter();
+      if (visitors.length < _room && zoo.isOpen) _enter();
     }
     for (final v in [...visitors]) {
       if (v.moodTime > 0) v.moodTime -= dt;
@@ -222,7 +224,7 @@ class Crowd {
     v.wait -= dt;
     if (v.mood == null && v.wait < 3) _judge(v);
     if (v.wait > 0) return;
-    if (++v.seen < v.wants && !zoo.closingTime && _choose(v)) return;
+    if (++v.seen < v.wants && zoo.isOpen && _choose(v)) return;
     _leave(v);
   }
 

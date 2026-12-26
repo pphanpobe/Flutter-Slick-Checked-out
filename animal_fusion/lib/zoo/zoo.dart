@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,6 +56,7 @@ const _specialHomes = {
   'goldfish': {Zone.lake},
   'duck': {Zone.farm, Zone.lake},
   'goose': {Zone.farm, Zone.lake},
+  'elephant': {Zone.jungle, Zone.savanna},
   'hippo': {Zone.savanna, Zone.lake},
   'frog': {Zone.jungle, Zone.lake},
   'butterfly': {Zone.forest, Zone.farm},
@@ -159,8 +161,17 @@ class Zoo extends ChangeNotifier {
 
   static const _key = 'zoo';
 
+  static const openHour = 8;
+  static const closeHour = 18;
+
   /// Seconds the gates stay open each day.
   static const dayLength = 180.0;
+  static const _hourLength = dayLength / (closeHour - openHour);
+
+  /// The day begins half an hour before the gates open, and time stands still
+  /// two hours after they close until the player starts a new day.
+  static const _dawn = -.5 * _hourLength;
+  static const _night = dayLength + 2 * _hourLength;
 
   final SharedPreferences _prefs;
   final Creature? Function(String id) _decode;
@@ -168,11 +179,28 @@ class Zoo extends ChangeNotifier {
   int coins = 200;
   int day = 1;
 
-  /// Seconds since the gates opened today.
+  /// Seconds since the gates opened today; below zero before that.
   double clock = 0;
   final moods = {for (final m in Mood.values) m: 0};
 
+  /// Whether visitors may come in.
+  bool get isOpen => clock >= 0 && clock < dayLength;
+
+  /// The gates are shut for today.
   bool get closingTime => clock >= dayLength;
+
+  /// Time of day in hours.
+  double get hour => openHour + clock / _hourLength;
+
+  /// The animals have gone to sleep.
+  bool get asleep => hour >= 19;
+
+  /// Time of day as shown on the zoo's clock, which moves on in tens.
+  String get timeOfDay {
+    final tens = (hour * 6 + 1e-6).floor();
+    return '${'${tens ~/ 6}'.padLeft(2, '0')}:${tens % 6}0';
+  }
+
   int get visits => moods.values.fold(0, (a, b) => a + b);
   int get earned => moods.entries.fold(0, (sum, e) => sum + e.key.coins * e.value);
 
@@ -244,14 +272,19 @@ class Zoo extends ChangeNotifier {
 
   /// Lets [seconds] pass while the park is on screen.
   void pass(double seconds) {
-    if (closingTime) return;
-    clock += seconds;
-    if (closingTime) _changed();
+    if (clock >= _night) return;
+    final wasOpen = isOpen, shown = timeOfDay;
+    clock = min(clock + seconds, _night);
+    if (isOpen != wasOpen) {
+      _changed();
+    } else if (timeOfDay != shown) {
+      notifyListeners();
+    }
   }
 
   void nextDay() {
     day++;
-    clock = 0;
+    clock = _dawn;
     moods.updateAll((_, _) => 0);
     _changed();
   }

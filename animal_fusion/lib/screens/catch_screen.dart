@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../creature.dart';
 import '../creature_view.dart';
 import '../game_state.dart';
+import '../globe/places.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../zoo/pixel_ui.dart';
@@ -14,9 +15,9 @@ enum _Phase { aiming, caught, fled }
 
 /// Timing game: stop the marker inside the target to catch the animal.
 class CatchScreen extends StatefulWidget {
-  const CatchScreen({super.key, required this.region, required this.state, this.random});
+  const CatchScreen({super.key, required this.animal, required this.state, this.random});
 
-  final Region region;
+  final Species animal;
   final GameState state;
   final Random? random;
 
@@ -30,18 +31,18 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
   late final Random _random = widget.random ?? Random();
   late final AnimationController _marker = AnimationController(vsync: this);
   late final AnimationController _walk = AnimationController(vsync: this, duration: const Duration(seconds: 4));
-  late Species _animal;
   _Phase _phase = _Phase.aiming;
   int _left = _tries;
   double _zoneStart = 0;
-  bool _isNew = false;
+
+  Species get _animal => widget.animal;
 
   double get _zoneWidth => const {1: .34, 2: .25, 3: .17}[_animal.rarity]!;
 
   @override
   void initState() {
     super.initState();
-    _spawn(null);
+    _begin();
   }
 
   @override
@@ -51,8 +52,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
     super.dispose();
   }
 
-  void _spawn(Species? previous) {
-    _animal = widget.state.encounter(widget.region, _random, previous: previous);
+  void _begin() {
     _phase = _Phase.aiming;
     _left = _tries;
     _walk.repeat();
@@ -72,7 +72,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
       if (hit) {
         HapticFeedback.mediumImpact();
         _phase = _Phase.caught;
-        _isNew = widget.state.addCaught(_animal);
+        widget.state.addCaught(_animal);
       } else if (--_left == 0) {
         _phase = _Phase.fled;
       } else {
@@ -88,9 +88,9 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final info = regionInfo[widget.region]!;
+    final country = homes[_animal.id]!.country;
     return Scaffold(
-      backgroundColor: info.sky,
+      backgroundColor: regionInfo[_animal.region]!.sky,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -106,7 +106,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
             Flexible(
               child: PixelBox(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Text(info.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                child: Text(country.label, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
               ),
             ),
           ],
@@ -121,17 +121,11 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fill(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 500),
-                      child: Image.asset(
-                        _animal.habitat,
-                        key: ValueKey(_animal.id),
-                        width: double.infinity,
-                        height: double.infinity,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.bottomCenter,
-                        excludeFromSemantics: true,
-                      ),
+                    child: Image.asset(
+                      _animal.habitat,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.bottomCenter,
+                      excludeFromSemantics: true,
                     ),
                   ),
                   AnimatedBuilder(
@@ -146,7 +140,7 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
                         child: Stack(
                           alignment: Alignment.bottomCenter,
                           children: [
-                            if (widget.region != Region.water && _phase != _Phase.fled) _shadow(size * .7),
+                            if (_animal.region != Region.water && _phase != _Phase.fled) _shadow(size * .7),
                             Padding(
                               padding: EdgeInsets.only(bottom: 4 + hop),
                               child: Transform.flip(flipX: _phase == _Phase.aiming && cos(t) < 0, child: child),
@@ -243,12 +237,14 @@ class _CatchScreenState extends State<CatchScreen> with TickerProviderStateMixin
       children: [
         Text(caught ? 'จับ${_animal.name}ได้แล้ว' : '${_animal.name}หนีไปแล้ว', textAlign: TextAlign.center, style: text.headlineSmall),
         const SizedBox(height: 4),
-        Text(!caught ? 'ลองหาตัวอื่นในแถวนี้ดู' : _isNew ? _animal.fact : 'มีอยู่ในสมุดแล้ว\n${_animal.fact}',
+        Text(caught ? _animal.fact : 'ยังเดินอยู่แถวนี้ ลองใหม่ได้',
             textAlign: TextAlign.center, style: text.bodyMedium),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
-          child: FilledButton(onPressed: () => setState(() => _spawn(_animal)), child: const Text('หาตัวต่อไป')),
+          child: caught
+              ? FilledButton(onPressed: () => Navigator.pop(context), child: const Text('กลับไปที่ลูกโลก'))
+              : FilledButton(onPressed: () => setState(_begin), child: const Text('ลองใหม่')),
         ),
       ],
     );

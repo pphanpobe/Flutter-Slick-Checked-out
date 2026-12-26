@@ -54,6 +54,9 @@ class Pix {
 
   bool isEmptyAt(int x, int y) => _data[(y * width + x) * 4 + 3] == 0;
 
+  /// Whether the pixel is part of a thing rather than of its soft shadow.
+  bool isSolidAt(int x, int y) => _data[(y * width + x) * 4 + 3] > 200;
+
   void dot(int c, int x, int y) {
     if (x < 0 || y < 0 || x >= width || y >= height) return;
     final i = (y * width + x) * 4, a = c >>> 24;

@@ -135,6 +135,96 @@ void _plant(Pix p, Zone zone, int x, int y) {
   }
 }
 
+/// Kinds of things that stand about in the park.
+enum Kind { plant, bush, rock, toy, lamp }
+
+/// Something in the park and the spot on the ground where it stands.
+typedef Thing = ({Kind kind, int x, int y});
+
+/// What stands in a pen, back to front.
+List<Thing> thingsIn(Pen pen) {
+  final zone = pen.zone, lake = zone == Zone.lake;
+  return [
+    (kind: Kind.rock, x: 69, y: 25),
+    if (!lake && zone != Zone.snow) (kind: Kind.bush, x: 9, y: 50),
+    if (pen.decor.contains(Decor.tree)) (kind: Kind.plant, x: lake ? 70 : 13, y: zone == Zone.jungle ? 42 : 37),
+    if (pen.decor.contains(Decor.toy)) lake ? (kind: Kind.toy, x: 11, y: 26) : (kind: Kind.toy, x: 63, y: 33),
+  ];
+}
+
+/// The trees behind a zone's first row of pens.
+final backTrees = <Thing>[
+  for (final x in const [-40, -14, 10, 34, 60, 86, 112, 138, 164, 186, 210, 236]) (kind: Kind.plant, x: x, y: -4 - x % 4),
+];
+
+/// Lamp posts at the crossings of the central path.
+final lampPosts = <Thing>[
+  for (var row = 0; row < 4; row++)
+    for (final x in const [83, 108]) (kind: Kind.lamp, x: x, y: penTop(row * 2) + penHeight + 2),
+];
+
+/// Height of a lamp's light above the ground.
+const lampHeight = 23;
+
+void _put(Pix p, Zone zone, Kind kind, int x, int y) {
+  switch (kind) {
+    case Kind.plant:
+      _plant(p, zone, x, y);
+    case Kind.bush:
+      _bush(p, x, y, zone == Zone.savanna ? _dryLeaves : _leaves);
+    case Kind.rock:
+      p.shadow(x, y, 9, 3);
+      p.balls(x, y - 4, const [(-4, 0, 5), (4, 1, 4), (0, -2, 5)], const [0xFFDFE3E6, 0xFFA9B2BA, 0xFF7F8A95], 0xFF444C58);
+    case Kind.toy:
+      _toy(p, x, y);
+    case Kind.lamp:
+      p.shadow(x, y, 4, 1);
+      p.rect(ink, x - 1, y - 19, 3, 20);
+      p.rect(0xFF6B6F8A, x, y - 19, 1, 19);
+      p.rect(ink, x - 2, y - 2, 5, 3);
+      p.rect(0xFF6B6F8A, x - 1, y - 2, 3, 2);
+      p.rect(ink, x - 3, y - 26, 7, 7);
+      p.rect(0xFFCFE3EC, x - 2, y - 25, 5, 5);
+      p.rect(0xFFFFFFFF, x - 2, y - 25, 2, 2);
+      p.rect(ink, x - 1, y - 28, 3, 2);
+  }
+}
+
+/// Where a thing stands in the picture made by [paintThing].
+const thingFoot = (x: 28, y: 48);
+
+/// One thing on its own.
+Pix paintThing(Zone zone, Kind kind) {
+  final p = Pix(56, 52);
+  _put(p, zone, kind, thingFoot.x, thingFoot.y);
+  return p;
+}
+
+/// Lamplight on the ground, fading outwards in steps.
+Pix paintGlow() {
+  const rx = 50, ry = 40;
+  final p = Pix(2 * rx, 2 * ry);
+  for (var y = 0; y < p.height; y++) {
+    for (var x = 0; x < p.width; x++) {
+      final u = (x + .5 - rx) / rx, v = (y + .5 - ry) / ry;
+      final d = sqrt(u * u + v * v) + ((x + y).isOdd ? .03 : -.03);
+      final k = d < .34 ? .95 : (d < .52 ? .7 : (d < .7 ? .44 : (d < .85 ? .24 : (d < 1 ? .1 : 0))));
+      if (k > 0) p.dot(mix(0xFF000000, 0xFFFFD48C, k.toDouble()), x, y);
+    }
+  }
+  return p;
+}
+
+/// The burning light of a lamp post with a halo around it.
+Pix paintLampLight() {
+  final p = Pix(15, 15);
+  p.ellipse(0x30FFD98A, 7, 7, 7, 7);
+  p.ellipse(0x50FFE3A0, 7, 7, 5, 5);
+  p.rect(0xFFFFE9A0, 5, 5, 5, 5);
+  p.rect(0xFFFFFFFF, 6, 6, 3, 3);
+  return p;
+}
+
 void _bush(Pix p, int x, int y, [List<int> tones = _leaves]) {
   p.shadow(x, y, 8, 2);
   p.balls(x, y - 5, const [(-5, 0, 4), (5, 0, 4), (0, -2, 5)], tones, 0xFF1F4A35);
@@ -156,15 +246,12 @@ Pix paintPen(Pen pen) {
   } else if (pen.decor.contains(Decor.pond)) {
     _pool(p, 60, 42, 13, 5);
   }
-  p.shadow(69, 25, 9, 3);
-  p.balls(69, 21, const [(-4, 0, 5), (4, 1, 4), (0, -2, 5)], const [0xFFDFE3E6, 0xFFA9B2BA, 0xFF7F8A95], 0xFF444C58);
   if (!lake && zone != Zone.snow) {
     final petals = zone == Zone.jungle ? 0xFFFF9EC4 : 0xFFFFFFFF;
     for (final (a, b) in const [(0, -1), (0, 1), (1, 0), (-1, 0)]) {
       p.rect(petals, 30 + a * 2, 39 + b * 2, 2, 2);
     }
     p.rect(0xFFFFE27A, 30, 39, 2, 2);
-    _bush(p, 9, 50, zone == Zone.savanna ? _dryLeaves : _leaves);
   }
   if (lake && pen.decor.contains(Decor.pond)) {
     for (final (x, y) in const [(22, 33), (58, 44)]) {
@@ -174,8 +261,9 @@ Pix paintPen(Pen pen) {
       p.rect(0xFFFFE27A, x + 2, y - 2, 2, 1);
     }
   }
-  if (pen.decor.contains(Decor.tree)) _plant(p, zone, lake ? 70 : 13, zone == Zone.jungle ? 42 : 37);
-  if (pen.decor.contains(Decor.toy)) lake ? _toy(p, 11, 26) : _toy(p, 63, 33);
+  for (final t in thingsIn(pen)) {
+    _put(p, zone, t.kind, t.x, t.y);
+  }
   p.rect(ink, 0, 0, penWidth, 1);
   p.rect(ink, 0, 0, 1, penHeight);
   p.rect(ink, penWidth - 1, 0, 1, penHeight);
@@ -255,8 +343,8 @@ Pix paintZone(Zone zone, int width, int height, int left, int top) {
       p.dot(c, i, j);
     }
   }
-  for (final x in const [-40, -14, 10, 34, 60, 86, 112, 138, 164, 186, 210, 236]) {
-    _plant(p, zone, left + x, top - 4 - x % 4);
+  for (final t in backTrees) {
+    _put(p, zone, t.kind, left + t.x, top + t.y);
   }
   return p;
 }

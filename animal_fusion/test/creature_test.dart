@@ -7,12 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final book = FusionBook(File('assets/pairs.txt').readAsStringSync());
 
-  test('there are 100 species and every region has a mascot of its own', () {
+  test('there are 100 species', () {
     expect(allSpecies.length, 100);
     expect(speciesById.length, 100);
-    for (final r in Region.values) {
-      expect(speciesById[regionInfo[r]!.mascot]?.region, r);
-    }
   });
 
   test('every animal and hybrid has artwork, and no artwork is unused', () {

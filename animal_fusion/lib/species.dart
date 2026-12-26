@@ -3,22 +3,20 @@ import 'package:material_ui/material_ui.dart';
 enum Region { home, farm, savanna, jungle, forest, snow, island, water }
 
 class RegionInfo {
-  const RegionInfo(this.name, this.sky, this.ground, this.mascot);
+  const RegionInfo(this.name, this.sky);
   final String name;
   final Color sky;
-  final Color ground;
-  final String mascot;
 }
 
 const regionInfo = <Region, RegionInfo>{
-  Region.home: RegionInfo('บ้าน', Color(0xFFFFDDB8), Color(0xFFD99A5B), 'corgi'),
-  Region.farm: RegionInfo('ฟาร์ม', Color(0xFFCDEBF7), Color(0xFF8CB84F), 'cow'),
-  Region.savanna: RegionInfo('ทุ่งหญ้า', Color(0xFFFFD98A), Color(0xFFC99A45), 'lion'),
-  Region.jungle: RegionInfo('ป่าฝน', Color(0xFFB4E8C0), Color(0xFF2F8F5B), 'tiger'),
-  Region.forest: RegionInfo('ป่าเขา', Color(0xFFD5E6C0), Color(0xFF6E8F4A), 'fox'),
-  Region.snow: RegionInfo('แดนหนาว', Color(0xFFC4E2F5), Color(0xFFF1F8FD), 'penguin'),
-  Region.island: RegionInfo('เกาะแปลก', Color(0xFFFFCDB0), Color(0xFFC4764C), 'koala'),
-  Region.water: RegionInfo('แม่น้ำและทะเล', Color(0xFFA5E0EE), Color(0xFF3C93BC), 'seaturtle'),
+  Region.home: RegionInfo('บ้าน', Color(0xFFFFDDB8)),
+  Region.farm: RegionInfo('ฟาร์ม', Color(0xFFCDEBF7)),
+  Region.savanna: RegionInfo('ทุ่งหญ้า', Color(0xFFFFD98A)),
+  Region.jungle: RegionInfo('ป่าฝน', Color(0xFFB4E8C0)),
+  Region.forest: RegionInfo('ป่าเขา', Color(0xFFD5E6C0)),
+  Region.snow: RegionInfo('แดนหนาว', Color(0xFFC4E2F5)),
+  Region.island: RegionInfo('เกาะแปลก', Color(0xFFFFCDB0)),
+  Region.water: RegionInfo('แม่น้ำและทะเล', Color(0xFFA5E0EE)),
 };
 
 class Species {
@@ -78,7 +76,6 @@ const allSpecies = <Species>[
   Species('cheetah', 'ชีตาห์', 'ชี', 'ตาห์', Region.savanna, 3, 7, 10, 6, 4, 'เป็นสัตว์บกที่วิ่งเร็วที่สุดในโลก'),
   Species('leopard', 'เสือดาว', 'เสือ', 'ดาว', Region.savanna, 2, 8, 8, 7, 6, 'แข็งแรงพอจะลากเหยื่อขึ้นไปเก็บบนต้นไม้'),
   Species('hyena', 'ไฮยีน่า', 'ไฮ', 'ยีน่า', Region.savanna, 1, 8, 7, 7, 7, 'ส่งเสียงคล้ายหัวเราะเพื่อคุยกันในฝูง'),
-  Species('elephant', 'ช้าง', 'ช้าง', 'คชา', Region.savanna, 3, 10, 4, 9, 9, 'เป็นสัตว์บกที่ใหญ่ที่สุดในโลก'),
   Species('hippo', 'ฮิปโป', 'ฮิป', 'โป', Region.savanna, 2, 10, 5, 4, 9, 'ปล่อยเมือกสีแดงที่ช่วยกันแดดให้ผิว'),
   Species('zebra', 'ม้าลาย', 'ม้าลาย', 'ลายทาง', Region.savanna, 1, 5, 8, 5, 5, 'ลายของแต่ละตัวไม่ซ้ำกันเลย'),
   Species('giraffe', 'ยีราฟ', 'ยี', 'ราฟ', Region.savanna, 1, 5, 7, 5, 6, 'คอยาวมาก แต่มีกระดูกคอ 7 ชิ้นเท่าคน'),
@@ -93,6 +90,7 @@ const allSpecies = <Species>[
   Species('chameleon', 'กิ้งก่าคาเมเลียน', 'คาเม', 'เลียน', Region.savanna, 2, 2, 2, 5, 3, 'ตาสองข้างกลอกไปคนละทิศได้'),
   // ป่าฝน
   Species('tiger', 'เสือโคร่ง', 'โคร่ง', 'พยัคฆ์', Region.jungle, 3, 10, 8, 7, 7, 'เป็นสัตว์วงศ์แมวที่ใหญ่ที่สุดในโลก'),
+  Species('elephant', 'ช้าง', 'ช้าง', 'คชา', Region.jungle, 3, 10, 4, 9, 9, 'เป็นสัตว์ประจำชาติไทย'),
   Species('jaguar', 'เสือจากัวร์', 'จา', 'กัวร์', Region.jungle, 3, 9, 8, 7, 7, 'มีแรงกัดสูงมาก และว่ายน้ำเก่ง'),
   Species('gorilla', 'กอริลลา', 'กอ', 'ริลลา', Region.jungle, 3, 10, 5, 9, 8, 'ทุบอกเพื่อบอกให้ตัวอื่นรู้ว่าตัวเองใหญ่แค่ไหน'),
   Species('chimp', 'ชิมแปนซี', 'ชิม', 'แปนซี', Region.jungle, 2, 6, 6, 10, 5, 'ใช้กิ่งไม้เป็นเครื่องมือจับปลวกกิน'),

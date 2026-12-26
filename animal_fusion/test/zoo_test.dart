@@ -1,10 +1,13 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:animal_fusion/creature.dart';
 import 'package:animal_fusion/game_state.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:animal_fusion/zoo/crowd.dart';
+import 'package:animal_fusion/zoo/daylight.dart';
 import 'package:animal_fusion/zoo/looks.dart';
+import 'package:animal_fusion/zoo/scenery.dart';
 import 'package:animal_fusion/zoo/zoo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -129,5 +132,44 @@ void main() {
     expect(crowd.visitors, isEmpty);
     zoo.nextDay();
     expect((zoo.day, zoo.visits, zoo.closingTime), (2, 0, false));
+  });
+
+  test('the gates open at eight and shut at six, and the night waits', () async {
+    final zoo = (await GameState.load()).zoo, crowd = Crowd(zoo, Zone.jungle, Random(1));
+    expect((zoo.timeOfDay, zoo.isOpen), ('08:00', true));
+    zoo.nextDay();
+    expect((zoo.timeOfDay, zoo.isOpen, zoo.closingTime), ('07:30', false, false));
+    for (var t = 0; t < 8; t++) {
+      zoo.pass(1);
+      crowd.step(1);
+    }
+    expect(crowd.visitors, isEmpty, reason: 'nobody comes in before eight');
+    var told = 0;
+    zoo.addListener(() => told++);
+    zoo.pass(1);
+    expect((zoo.timeOfDay, zoo.isOpen, told), ('08:00', true, 1));
+    zoo.pass(90);
+    expect(zoo.timeOfDay, '13:00');
+    zoo.pass(90);
+    expect((zoo.timeOfDay, zoo.closingTime, zoo.asleep), ('18:00', true, false));
+    zoo.pass(500);
+    expect((zoo.timeOfDay, zoo.asleep), ('20:00', true));
+    zoo.save();
+    expect((await GameState.load()).zoo.timeOfDay, '20:00');
+  });
+
+  test('light and shadows follow the hour', () {
+    double bright(double hour) => Daylight.at(hour).tint.computeLuminance();
+    expect(bright(12), greaterThan(bright(8)));
+    expect(bright(8), greaterThan(bright(18.5)));
+    expect(bright(18.5), greaterThan(bright(20)));
+    expect(Daylight.at(12).lamps, 0);
+    expect(Daylight.at(20).lamps, 1);
+    expect((Daylight.at(12).shade, Daylight.at(20).shade), (1, 0));
+    final post = Silhouette.of(paintThing(Zone.farm, Kind.lamp), thingFoot.x, thingFoot.y);
+    Rect at(double hour) => post.shadow(Daylight.at(hour)).getBounds();
+    expect(at(8).right, greaterThan(25), reason: 'morning shadows fall to the right');
+    expect(at(17).left, lessThan(-25), reason: 'evening shadows fall to the left');
+    expect(at(12).width, lessThan(14), reason: 'short at noon');
   });
 }
