@@ -16,10 +16,10 @@ enum Topic {
   seenOften(PixIcon.yawn, dislike: 'เห็นบ่อยแล้ว', fix: 'สลับคอก เปลี่ยนตัว หรือเปลี่ยนของแต่ง'),
   zone(PixIcon.home, like: 'อยู่ถูกโซน', dislike: 'อยู่ผิดโซน', fix: 'ย้ายไปโซนที่มันชอบ'),
   gear(PixIcon.gift, like: 'ของแต่งถูกใจสัตว์'),
-  kin(PixIcon.pair, like: 'คอกข้าง ๆ เป็นพวกเดียวกัน'),
+  kin(PixIcon.pair, like: 'คอกข้าง\u00A0ๆ เป็นพวกเดียวกัน'),
   bare(PixIcon.bare, dislike: 'คอกโล่งไป', fix: 'ใส่ของแต่งให้ถึง 2 อย่าง'),
-  copycat(PixIcon.copy, dislike: 'ของแต่งซ้ำกับคอกข้าง ๆ', fix: 'เปลี่ยนของแต่งให้ต่างกัน'),
-  scared(PixIcon.alarm, dislike: 'สัตว์กลัวตัวที่อยู่คอกข้าง ๆ', fix: 'ย้ายตัวใดตัวหนึ่งไปคอกอื่น'),
+  copycat(PixIcon.copy, dislike: 'ของแต่งซ้ำกับคอกข้าง\u00A0ๆ', fix: 'เปลี่ยนของแต่งให้ต่างกัน'),
+  scared(PixIcon.alarm, dislike: 'สัตว์กลัวตัวที่อยู่คอกข้าง\u00A0ๆ', fix: 'ย้ายตัวใดตัวหนึ่งไปคอกอื่น'),
   nightLife(PixIcon.dusk, like: 'ตอนเย็นได้เห็นสัตว์กลางคืนตื่น'),
   asleep(PixIcon.zzz, dislike: 'กลางวันสัตว์หลับ', fix: 'ใส่บ้านไม้หรือเต็นท์ให้มืด มันจะตื่นให้ดู'),
   hot(PixIcon.heat, dislike: 'ตอนเที่ยงสัตว์ร้อน', fix: 'ใส่ต้นไม้ บ่อน้ำ หรือน้ำพุ'),
@@ -79,7 +79,7 @@ extension Opinions on Pen {
       if (beside != null) ...[
         if (items.intersection(next!.decor).length > 1) const Opinion(Topic.copycat, false),
         if (c.isHunted && beside.isHunter)
-          Opinion(Topic.scared, false, text: 'กลัว${beside.name}ที่อยู่ข้าง ๆ')
+          Opinion(Topic.scared, false, text: 'กลัว${beside.name}ที่อยู่ข้าง\u00A0ๆ')
         else if (c.isKinOf(beside))
           Opinion(Topic.kin, true, text: 'อยู่ข้าง${beside.name} พวกเดียวกัน'),
       ],

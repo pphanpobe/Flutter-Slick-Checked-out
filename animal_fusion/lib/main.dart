@@ -131,14 +131,17 @@ class _HomeShellState extends State<HomeShell> {
                           children: [
                             PixImage.icon(icon),
                             const SizedBox(height: 4),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(label,
-                                  style: TextStyle(
-                                      fontSize: 14,
-                                      height: 1.3,
-                                      fontWeight: FontWeight.w700,
-                                      color: i == _tab ? dusk : Colors.white)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(label,
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w700,
+                                        color: i == _tab ? dusk : Colors.white)),
+                              ),
                             ),
                           ],
                         ),
