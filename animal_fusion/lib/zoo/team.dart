@@ -218,6 +218,9 @@ class Team {
     // Out with the tray, unless that leaves customers standing.
     final customers = crowds[Zone.plaza]!.visitors.cast<Shopper>().any((v) => v.lot == lot);
     if (customers && lot.keepers.length == 1 && w._shift > -12) return;
+    // Half of the shops stay open meanwhile.
+    final sellers = _workers.values.where((o) => o.person.job.shop != null);
+    if (sellers.where((o) => o.hawking).length * 2 >= sellers.length) return;
     // To where the people are, or anywhere, so that they are seen all over.
     final busy = Zone.habitats.where((z) => crowds[z]!.visitors.isNotEmpty).toList();
     if (busy.isEmpty) return;

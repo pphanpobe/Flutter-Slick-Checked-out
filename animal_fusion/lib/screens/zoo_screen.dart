@@ -198,7 +198,7 @@ class _ZooScreenState extends State<ZooScreen> {
                                     const SizedBox(width: 4),
                                     Text(
                                         zone == Zone.plaza
-                                            ? 'วันนี้ ${withCommas(_zoo.sales)}'
+                                            ? withCommas(_zoo.sales)
                                             : _zoo.averageHearts(zone)?.toStringAsFixed(1) ?? 'ยังไม่มีสัตว์',
                                         style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700)),
                                   ],
