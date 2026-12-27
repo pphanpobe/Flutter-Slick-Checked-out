@@ -3,9 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import '../zoo/crowd.dart';
 import '../zoo/icons.dart';
+import '../zoo/opinions.dart';
 import '../zoo/pix_cache.dart';
 import '../zoo/pixel_ui.dart';
 import '../zoo/scenery.dart';
+import '../zoo/shoppers.dart';
+import '../zoo/shops.dart';
+import '../zoo/walker.dart';
 import '../zoo/zoo.dart';
 
 /// Who a visitor is and what they think of the last animal they saw. Completes
@@ -28,7 +32,8 @@ class _VisitorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme, taste = visitor.taste, verdict = visitor.verdict;
+    final text = Theme.of(context).textTheme, taste = visitor.taste;
+    final verdict = switch (visitor) { Onlooker(:final verdict) => verdict, _ => null };
     final who = taste.nation == null
         ? (taste.child ? 'เด็กที่มาเที่ยว' : 'คนที่มาเที่ยว')
         : '${taste.child ? 'เด็ก' : 'นักท่องเที่ยว'}จาก${taste.nation!.label}';
@@ -63,8 +68,15 @@ class _VisitorCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            if (verdict == null)
-              Text(visitor.target == null ? 'กำลังเดินเที่ยวอยู่' : 'กำลังไปดู${visitor.target!.name}', style: text.bodyMedium)
+            if (visitor case final Shopper shopper)
+              ..._shopping(context, shopper)
+            else if (verdict == null)
+              Text(
+                  switch (visitor) {
+                    Onlooker(:final target?) => 'กำลังไปดู${target.name}',
+                    _ => 'กำลังเดินเที่ยวอยู่',
+                  },
+                  style: text.bodyMedium)
             else ...[
               Row(
                 children: [
@@ -93,7 +105,7 @@ class _VisitorCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('ปิด'))),
-                if (pen != null && verdict!.said.any((o) => !o.good)) ...[
+                if (pen != null && verdict!.said.any((o) => !o.good && o.topic != Topic.litter)) ...[
                   const SizedBox(width: 10),
                   Expanded(child: FilledButton(onPressed: () => Navigator.pop(context, pen), child: const Text('ไปแก้คอก'))),
                 ],
@@ -103,5 +115,34 @@ class _VisitorCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// What somebody on the shopping square has found and what not.
+  List<Widget> _shopping(BuildContext context, Shopper shopper) {
+    final text = Theme.of(context).textTheme;
+    Widget row(ShopKind kind, String words, [String? more]) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(kind.icon))),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text.rich(TextSpan(text: words, style: text.bodyMedium, children: [
+                  if (more != null) TextSpan(text: '\n$more', style: text.bodySmall!.copyWith(color: quiet)),
+                ])),
+              ),
+            ],
+          ),
+        );
+    final soon = [if (shopper.goal case final goal? when !shopper.bought.contains(goal) && !shopper.missed.contains(goal)) goal, ...shopper.wishes];
+    return [
+      for (final kind in shopper.bought) row(kind, '${kind.goods}แล้ว ชอบมาก'),
+      for (final kind in shopper.missed)
+        row(kind, 'อยาก${kind.goods} แต่ไม่มี${kind.label}', zoo.lots.any((l) => l.shop == kind) ? null : 'แตะช่องว่างเพื่อสร้าง${kind.label}'),
+      for (final kind in soon) row(kind, 'กำลังจะไป${kind.goods}'),
+      if (shopper.bought.isEmpty && shopper.missed.isEmpty && soon.isEmpty)
+        Text('กำลังเดินเที่ยวอยู่', style: text.bodyMedium),
+    ];
   }
 }

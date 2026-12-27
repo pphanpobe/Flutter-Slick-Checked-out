@@ -4,25 +4,32 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'buildings.dart';
 import 'crowd.dart';
 import 'daylight.dart';
 import 'icons.dart';
-import 'opinions.dart';
 import 'pix_cache.dart';
 import 'pixels.dart';
 import 'scenery.dart';
+import 'shops.dart';
 import 'sprites.dart';
+import 'staff.dart';
+import 'team.dart';
+import 'walker.dart';
 import 'zoo.dart';
 
 /// The zoo with everything that moves in it.
 class Park extends ChangeNotifier {
-  Park(this.zoo, {Random? random}) {
-    final r = random ?? Random();
-    crowds = {for (final z in Zone.values) z: Crowd(zoo, z, r)};
-  }
+  Park(this.zoo, {Random? random}) : _random = random ?? Random();
 
   final Zoo zoo;
-  late final Map<Zone, Crowd> crowds;
+  final Random _random;
+  late final crowds = {for (final z in Zone.values) z: Crowd(zoo, z, _random)};
+  late final team = Team(zoo, crowds, _random);
+  final _strollers = <Pen, List<Stroller>>{};
+
+  /// The zone on screen.
+  final shown = ValueNotifier(Zone.values.first);
 
   /// Seconds of animation shown so far.
   double time = 0;
@@ -30,10 +37,25 @@ class Park extends ChangeNotifier {
   void step(double dt) {
     time += dt;
     zoo.pass(dt);
+    for (final pen in zoo.filled) {
+      for (final s in strollersIn(pen)) {
+        s.step(dt, _random, asleep: pen.sleepsAt(zoo.hour));
+      }
+    }
     for (final c in crowds.values) {
       c.step(dt);
     }
+    team.step(dt);
     notifyListeners();
+  }
+
+  /// The two animals of a pen.
+  List<Stroller> strollersIn(Pen pen) => _strollers.putIfAbsent(pen, () => [Stroller(0), Stroller(1)..rest = 1.5]);
+
+  @override
+  void dispose() {
+    shown.dispose();
+    super.dispose();
   }
 }
 
@@ -130,23 +152,34 @@ class ZonePainter extends CustomPainter {
     canvas.scale(fit.scale);
     _draw(canvas, _cache.image((zone, fit.width, fit.height), () => paintZone(zone, fit.width, fit.height, fit.left, fit.top)), 0, 0);
     canvas.translate(fit.left.toDouble(), fit.top.toDouble());
-    final crowd = park.crowds[zone]!, pens = park.zoo.pensIn(zone), light = Daylight.at(park.zoo.hour);
+    final zoo = park.zoo, crowd = park.crowds[zone]!, pens = zoo.pensIn(zone), light = Daylight.at(zoo.hour);
+    final lots = zone == Zone.plaza ? zoo.lots : const <Lot>[];
+    for (final lot in lots) {
+      final look = ('lot', lot.index, lot.shownShop == null, lot.shownDecor.toList().indexOf(Decor.pond));
+      _draw(canvas, _cache.image(look, () => paintLot(lot)), penLeft(lot.index), penTop(lot.index));
+    }
     for (final pen in pens) {
       final look = (zone, pen.index, pen.locked, pen.shownDecor.map((d) => d.index).join(' '));
       _draw(canvas, _cache.image(look, () => paintPen(pen)), penLeft(pen.index), penTop(pen.index));
     }
     if (light.shade > 0) {
-      canvas.drawPath(_shadowsOfThings(pens, light), _shadowPaint(light));
+      canvas.drawPath(_shadowsOfThings(pens, lots, light), _shadowPaint(light));
     }
     for (final pen in pens) {
-      _pen(canvas, crowd, pen, light);
+      _pen(canvas, pen, light);
     }
-    final people = [...crowd.visitors]..sort((a, b) => a.y.compareTo(b.y));
+    for (final lot in lots) {
+      _lot(canvas, lot);
+    }
+    for (final m in zoo.litter[zone]!) {
+      _draw(canvas, _cache.image(m.kind, () => paintTrash(m.kind)), m.x - 4, m.y - 6);
+    }
+    final people = [...crowd.visitors, ...park.team.workersIn(zone)]..sort((a, b) => a.y.compareTo(b.y));
     for (final t in lampPosts) {
       _draw(canvas, _cache.image((zone, t.kind), () => paintThing(zone, t.kind)), t.x - thingFoot.x, t.y - thingFoot.y);
     }
-    for (final v in people) {
-      _visitor(canvas, v, light);
+    for (final w in people) {
+      _person(canvas, w, light);
     }
     _shine(canvas, light);
     for (final pen in pens.where((p) => p.sleepsAt(park.zoo.hour))) {
@@ -154,8 +187,8 @@ class ZonePainter extends CustomPainter {
       _draw(canvas, _cache.image(('sleep', beat < 1), () => _paintSleep(beat < 1)), penLeft(pen.index) + 34,
           penTop(pen.index) + 14 - (beat * 2).floor());
     }
-    for (final v in people) {
-      if (v.moodTime > 0 && v.verdict != null) _thought(canvas, v, v.verdict!);
+    for (final v in crowd.visitors) {
+      if (v.moodTime > 0) _thought(canvas, v);
     }
     for (final p in crowd.pops) {
       _draw(canvas, _cache.image(('pop', p.coins), () => _paintPop(p.coins)), p.x + 4, p.y - 11 - p.age * 8);
@@ -173,8 +206,12 @@ class ZonePainter extends CustomPainter {
 
   /// Shadows of everything that stands still, in one piece so that they do not
   /// darken each other.
-  Path _shadowsOfThings(List<Pen> pens, Daylight light) {
-    final key = (light.step, [for (final p in pens) p.locked ? '-' : p.shownDecor.map((d) => d.index).join(' ')].join(','));
+  Path _shadowsOfThings(List<Pen> pens, List<Lot> lots, Daylight light) {
+    String items(Plot p) => p.shownDecor.map((d) => d.index).join(' ');
+    final key = (light.step, [
+      for (final p in pens) p.locked ? '-' : items(p),
+      for (final l in lots) '${l.shownShop?.index} ${items(l)}',
+    ].join(','));
     if (_standing[zone] case (final known, final path) when known == key) return path;
     final all = Path();
     void cast(Thing t, [int x = 0, int y = 0]) {
@@ -186,6 +223,16 @@ class ZonePainter extends CustomPainter {
     for (final pen in pens.where((p) => !p.locked)) {
       for (final t in thingsIn(pen)) {
         cast(t, penLeft(pen.index), penTop(pen.index));
+      }
+    }
+    for (final lot in lots) {
+      final x = penLeft(lot.index), y = penTop(lot.index);
+      for (final t in thingsBeside(lot)) {
+        cast(t, x, y);
+      }
+      if (lot.shownShop case final kind?) {
+        final shape = _shapes[kind] ??= Silhouette.of(paintShop(kind, 0), thingFoot.x, thingFoot.y);
+        all.addPath(shape.shadow(light), Offset(x + shopFoot.x + .0, y + shopFoot.y + .0));
       }
     }
     lampPosts.forEach(cast);
@@ -239,12 +286,32 @@ class ZonePainter extends CustomPainter {
     onLamps(lit, _cache.image('lamp light', paintLampLight));
   }
 
-  void _pen(Canvas canvas, Crowd crowd, Pen pen, Daylight light) {
+  void _lot(Canvas canvas, Lot lot) {
+    final x = penLeft(lot.index), y = penTop(lot.index);
+    if (lot.shownShop case final kind?) {
+      final turning = kind == ShopKind.carousel && lot.isOpen && park.zoo.isOpen;
+      final frame = turning ? (_time * 4).floor() % carouselFrames : 0;
+      _draw(canvas, _cache.image((kind, lot.colour, frame), () => paintShop(kind, lot.colour, frame)),
+          x + shopFoot.x - thingFoot.x, y + shopFoot.y - thingFoot.y);
+      if (lot.isDirty) {
+        final rising = (_time * 2).floor().isEven;
+        _draw(canvas, _cache.image(('stench', rising), () => paintStench(rising)), x + 27, y + 15);
+      }
+    } else {
+      _draw(canvas, _cache.icon(PixIcon.plus), x + 35, y + 22 - (_time * 2).floor() % 2);
+    }
+    if (lot.shownDecor.isNotEmpty) {
+      final key = ('beside', lot.shownDecor.map((d) => d.index).join(' '));
+      _draw(canvas, _cache.image(key, () => paintBeside(lot)), x - 20, y - 10);
+    }
+  }
+
+  void _pen(Canvas canvas, Pen pen, Daylight light) {
     final x = penLeft(pen.index), y = penTop(pen.index), lake = zone == Zone.lake;
     if (pen.animal case final animal?) {
       canvas.save();
       canvas.clipRect(Rect.fromLTWH(x + 3, y + 1, penWidth - 6, penHeight - 1), doAntiAlias: false);
-      for (final (i, s) in crowd.strollersIn(pen).indexed) {
+      for (final (i, s) in park.strollersIn(pen).indexed) {
         final sea = animal.isSea && lake;
         final frame = s.walking ? 1 + (_time * 5 + i).floor() % 2 : (animal.isSea ? (_time * 2).floor() % 2 : 0);
         final hop = pen.performs && !pen.sleepsAt(park.zoo.hour) ? _hop(pen.index * .9 + i * 2.3) : 0;
@@ -290,31 +357,45 @@ class ZonePainter extends CustomPainter {
     return t < 1 ? (sin(t * 2 * pi).abs() * 6).round() : 0;
   }
 
-  void _visitor(Canvas canvas, Visitor v, Daylight light) {
-    final step = v.route.isEmpty ? 0 : 1 + (_time * 5 + v.id).floor() % 2;
-    final facing = v.facing == Facing.left ? Facing.right : v.facing;
-    final image = _poses(v.look)[(facing, step)];
+  void _person(Canvas canvas, Walker w, Daylight light) {
+    final look = w.look, step = w.route.isEmpty ? 0 : 1 + (_time * 5 + w.phase).floor() % 2, left = w.facing == Facing.left;
+    final image = _poses(look)[(left ? Facing.right : w.facing, step)];
     if (image == null) return;
-    _draw(canvas, _cache.image('small shadow', () => Pix(11, 5)..shadow(5, 2, 5, 2)), v.x - 5, v.y - 3);
-    _shadow(canvas, light, ('visitor', v.look.child), () {
-      final shape = paintVisitor(v.look, Facing.front, 0);
+    _draw(canvas, _cache.image('small shadow', () => Pix(11, 5)..shadow(5, 2, 5, 2)), w.x - 5, w.y - 3);
+    _shadow(canvas, light, ('visitor', look.child), () {
+      final shape = paintVisitor(look, Facing.front, 0);
       return Silhouette.of(shape, 6, shape.height - 1);
-    }, v.x, v.y - 1);
-    final x = v.x.roundToDouble(), y = v.y.roundToDouble() - image.height;
-    if (v.facing == Facing.left) {
+    }, w.x, w.y - 1);
+    final x = w.x.roundToDouble(), y = w.y.roundToDouble() - image.height;
+    void mirrored(ui.Image? image, double dx, double dy) {
       canvas.save();
-      canvas.translate(x + 7, y);
-      canvas.scale(-1, 1);
-      _draw(canvas, image, 0, 0);
+      canvas.translate(x + 1, y);
+      if (left) canvas.scale(-1, 1);
+      _draw(canvas, image, dx, dy);
       canvas.restore();
-    } else {
-      _draw(canvas, image, x - 6, y);
     }
-    if (v.taste.nation case final nation?) {
-      _draw(canvas, _cache.image(nation, () => paintFlag(nation)), x + 4, y - 4 + (_time * 1.5 + v.id).floor() % 2);
-    } else if (v.look.balloon case final balloon?) {
-      _draw(canvas, _cache.image(('balloon', balloon), () => paintBalloon(balloon)), x + 4,
-          y - 6 + (_time * 1.5 + v.id).floor() % 2);
+
+    left ? mirrored(image, -6, 0) : _draw(canvas, image, x - 6, y);
+    switch (w) {
+      case final Worker worker when !worker.atCounter && w.facing != Facing.back:
+        final job = worker.person.job, tool = _cache.image(('tool', job), () => paintTool(job)), side = w.facing != Facing.front;
+        final swing = worker.sweeping ? (_time * 4).floor() % 2 * 3 : 0;
+        switch (job) {
+          case Job.cleaner:
+            mirrored(tool, 3.0 - swing + (side ? 1 : 0), 4);
+          case Job.photo:
+            mirrored(tool, side ? 1 : -4, 10);
+          case _:
+            mirrored(tool, side ? 1 : -5, 9);
+        }
+      case Visitor(:final taste):
+        final sway = (_time * 1.5 + w.phase).floor() % 2;
+        if (taste.nation case final nation?) {
+          _draw(canvas, _cache.image(nation, () => paintFlag(nation)), x + 4, y - 4 + sway);
+        } else if (look.balloon case final balloon?) {
+          _draw(canvas, _cache.image(('balloon', balloon), () => paintBalloon(balloon)), x + 4, y - 6 + sway);
+        }
+      case _:
     }
   }
 
@@ -337,8 +418,9 @@ class ZonePainter extends CustomPainter {
     return known;
   }
 
-  void _thought(Canvas canvas, Visitor v, Verdict verdict) {
-    final mood = verdict.mood, icon = verdict.mainTopic?.icon ?? PixIcon.dots, rise = v.moodTime > 2.8 ? 0 : 2;
+  void _thought(Canvas canvas, Visitor v) {
+    final (:icon, :mood) = v.thought!;
+    final rise = v.moodTime > 2.8 ? 0 : 2;
     final bubble = _cache.image(('thought', icon, mood), () => _paintThought(icon.paint(), mood));
     _draw(canvas, bubble, v.x - 8, v.y - (v.look.child ? 36 : 38) - rise);
   }
@@ -388,13 +470,28 @@ class ZonePainter extends CustomPainter {
     return p;
   }
 
+  static const _digits = [
+    ['###', '#.#', '#.#', '#.#', '###'],
+    ['.#.', '##.', '.#.', '.#.', '###'],
+    ['##.', '..#', '.#.', '#..', '###'],
+    ['##.', '..#', '.#.', '..#', '##.'],
+    ['#.#', '#.#', '###', '..#', '..#'],
+    ['###', '#..', '##.', '..#', '##.'],
+    ['.##', '#..', '###', '#.#', '###'],
+    ['###', '..#', '.#.', '.#.', '.#.'],
+    ['###', '#.#', '###', '#.#', '###'],
+    ['###', '#.#', '###', '..#', '##.'],
+  ];
+
+  /// "+" and the number of coins.
   static Pix _paintPop(int coins) {
-    final text = Pix.art(
-        coins == 5
-            ? const ['....###', '.#..#..', '###.##.', '.#....#', '....##.']
-            : const ['....##.', '.#....#', '###..#.', '.#..#..', '....###'],
-        const {'#': 0xFFFFD75E});
-    final p = Pix(9, 7);
+    final rows = ['...', '.#.', '###', '.#.', '...'];
+    for (final digit in '$coins'.split('')) {
+      for (var y = 0; y < 5; y++) {
+        rows[y] += '.${_digits[int.parse(digit)][y]}';
+      }
+    }
+    final text = Pix.art(rows, const {'#': 0xFFFFD75E}), p = Pix(text.width + 2, 7);
     for (var y = 0; y < text.height; y++) {
       for (var x = 0; x < text.width; x++) {
         if (!text.isEmptyAt(x, y)) p.rect(ink, x, y, 3, 3);

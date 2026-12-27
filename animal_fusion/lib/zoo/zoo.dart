@@ -7,7 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../creature.dart';
 import '../species.dart';
 import 'opinions.dart';
+import 'shops.dart';
+import 'staff.dart';
 import 'traits.dart';
+import 'walker.dart';
 
 /// The zones of the zoo, in the order they are swiped through.
 enum Zone {
@@ -16,10 +19,14 @@ enum Zone {
   lake('ทะเลสาบ'),
   snow('แดนหนาว'),
   forest('ป่าเขา'),
-  farm('ฟาร์ม');
+  farm('ฟาร์ม'),
+  plaza('ร้านค้า');
 
   const Zone(this.label);
   final String label;
+
+  /// Those where animals live; the last one has shops instead.
+  static const habitats = [savanna, jungle, lake, snow, forest, farm];
 }
 
 enum Decor {
@@ -108,7 +115,7 @@ extension ZooCreature on Creature {
     final found = {
       for (final s in [shape, ?coat]) ...(_specialHomes[s.id] ?? {_regionZone[s.region]!}),
     };
-    return isSea ? const [Zone.lake] : [for (final z in Zone.values) if (found.contains(z)) z];
+    return isSea ? const [Zone.lake] : [for (final z in Zone.habitats) if (found.contains(z)) z];
   }
 
   /// Lives in water and can only be placed at the lake.
@@ -117,16 +124,32 @@ extension ZooCreature on Creature {
   bool fits(Zone zone) => !isSea || zone == Zone.lake;
 }
 
-class Pen {
-  Pen(this.zone, this.index, {this.locked = false, this.zoo});
-
-  /// The zoo it is part of.
-  final Zoo? zoo;
+/// A piece of ground with room for decoration.
+abstract class Plot {
+  Plot(this.zone, this.index);
 
   final Zone zone;
 
   /// Position within the zone, 0 to 7.
-  final int index;
+  int index;
+
+  /// In the order they were put in, at most [room].
+  final Set<Decor> decor = {};
+
+  /// What the player is trying out before paying for it.
+  Set<Decor>? trial;
+
+  Set<Decor> get shownDecor => trial ?? decor;
+
+  int get room;
+}
+
+class Pen extends Plot {
+  Pen(super.zone, super.index, {this.locked = false, this.zoo});
+
+  /// The zoo it is part of.
+  final Zoo? zoo;
+
   bool locked;
   Creature? animal;
 
@@ -135,13 +158,8 @@ class Pen {
   Creature? _lodger;
   int _since = 1;
 
-  /// In the order they were put in, at most [maxDecor].
-  final Set<Decor> decor = {};
-
-  /// What the player is trying out before paying for it.
-  Set<Decor>? trial;
-
-  Set<Decor> get shownDecor => trial ?? decor;
+  @override
+  int get room => maxDecor;
 
   int get price => penPrices[index];
 
@@ -184,6 +202,24 @@ const bedtime = 19.0;
 /// Cost of opening each pen of a zone; the first two are free.
 const penPrices = [0, 0, 150, 300, 600, 1000, 1600, 2400];
 
+/// What people drop.
+enum Trash { cup, bottle, peel, bag, paper }
+
+/// A piece of litter on the ground.
+class Litter {
+  Litter(this.kind, this.x, this.y);
+
+  final Trash kind;
+  final double x;
+  final double y;
+
+  int get row => rowAt(y);
+}
+
+/// Pieces of litter from which on a zone looks dirty, and the most there are.
+const dirtyFrom = 4;
+const maxLitter = 14;
+
 /// The park: pens, money and the current day. Saved after each change the
 /// player makes and now and then while visitors pay.
 class Zoo extends ChangeNotifier {
@@ -214,9 +250,14 @@ class Zoo extends ChangeNotifier {
   final SharedPreferences _prefs;
   final Creature? Function(String id) _decode;
   late final List<Pen> pens = [
-    for (final zone in Zone.values)
+    for (final zone in Zone.habitats)
       for (var i = 0; i < pensPerZone; i++) Pen(zone, i, locked: penPrices[i] > 0, zoo: this),
   ];
+  final lots = [for (var i = 0; i < lotCount; i++) Lot(i)];
+
+  /// Everybody who works here, in the order they were hired.
+  final staff = <Employee>[];
+  final litter = {for (final z in Zone.values) z: <Litter>[]};
   int coins = 200;
   int day = 1;
 
@@ -229,6 +270,13 @@ class Zoo extends ChangeNotifier {
 
   /// How often they complained about something today, for each pen.
   final complaints = <(Topic, Pen), int>{};
+
+  /// What people wanted to buy today and could not find.
+  final wishes = <ShopKind, int>{};
+
+  /// What was sold today, and what the staff got for it.
+  int sales = 0;
+  int wages = 0;
 
   /// Species the player has read about; their pens get a sign.
   final _read = <String>{};
@@ -247,6 +295,9 @@ class Zoo extends ChangeNotifier {
 
   bool get isDark => hour >= 18.5;
 
+  /// The day is over and time stands still.
+  bool get isNight => clock >= _night;
+
   /// Time of day as shown on the zoo's clock, which moves on in tens.
   String get timeOfDay {
     final tens = (hour * 6 + 1e-6).floor();
@@ -259,7 +310,8 @@ class Zoo extends ChangeNotifier {
   /// Share of visits that ended in a heart, or null before the first one.
   int? get lovePercent => visits == 0 ? null : (moods[Mood.love]! * 100 / visits).round();
 
-  List<Pen> pensIn(Zone zone) => pens.sublist(zone.index * pensPerZone, (zone.index + 1) * pensPerZone);
+  List<Pen> pensIn(Zone zone) =>
+      zone == Zone.plaza ? const [] : pens.sublist(zone.index * pensPerZone, (zone.index + 1) * pensPerZone);
 
   Iterable<Pen> get filled => pens.where((p) => p.animal != null);
 
@@ -342,22 +394,184 @@ class Zoo extends ChangeNotifier {
     return to;
   }
 
-  /// What it costs to have [items] in [pen]. Those already there are paid for.
-  int priceOf(Pen pen, Set<Decor> items) => items.difference(pen.decor).length * decorPrice;
+  /// What it costs to have [items] on [plot]. Those already there are paid for.
+  int priceOf(Plot plot, Set<Decor> items) => items.difference(plot.decor).length * decorPrice;
 
-  /// Leaves just [items] in [pen] and pays for the new ones; returns false if
+  /// Leaves just [items] on [plot] and pays for the new ones; returns false if
   /// there is not enough money.
-  bool decorate(Pen pen, Set<Decor> items) {
-    assert(items.length <= maxDecor);
-    final price = priceOf(pen, items), chosen = [...items];
+  bool decorate(Plot plot, Set<Decor> items) {
+    assert(items.length <= plot.room);
+    final price = priceOf(plot, items), chosen = [...items];
     if (coins < price) return false;
     coins -= price;
-    if (price > 0) pen._since = day;
-    pen.decor
+    if (price > 0 && plot is Pen) plot._since = day;
+    plot.decor
       ..clear()
       ..addAll(chosen);
     _changed();
     return true;
+  }
+
+  /// Puts up a shop on [lot] in place of what is there.
+  bool build(Lot lot, ShopKind kind) {
+    if (coins < kind.price || lot.shop == kind) return false;
+    coins -= kind.price;
+    _clear(lot);
+    lot.shop = kind;
+    _changed();
+    return true;
+  }
+
+  /// Pulls the shop on [lot] down and gets some of the money back.
+  void demolish(Lot lot) {
+    coins += lot.refund;
+    _clear(lot);
+    _changed();
+  }
+
+  void _clear(Lot lot) => lot
+    ..shop = null
+    ..uses = 0
+    ..customers = 0
+    ..takings = 0
+    ..keepers.clear();
+
+  void paint(Lot lot, int colour) {
+    lot.colour = colour;
+    _changed();
+  }
+
+  /// Lets [a] and [b] change places, with all that stands there.
+  void swap(Lot a, Lot b) {
+    final there = b.index;
+    b
+      ..index = a.index
+      ..keepers.clear();
+    a
+      ..index = there
+      ..keepers.clear();
+    lots.sort((a, b) => a.index.compareTo(b.index));
+    _changed();
+  }
+
+  /// A customer of [lot] has been served.
+  void sell(Lot lot) {
+    final price = lot.shop!.sale;
+    lot
+      ..customers += 1
+      ..takings += price;
+    if (lot.shop == ShopKind.toilet) lot.uses++;
+    if (lot.keepers.firstOrNull case final keeper?) {
+      keeper
+        ..done += 1
+        ..takings += price;
+    }
+    _take(price);
+  }
+
+  /// [seller] has sold something while walking around.
+  void hawk(Employee seller, int price) {
+    seller
+      ..done += 1
+      ..takings += price;
+    _take(price);
+  }
+
+  void _take(int price, {bool sold = true}) {
+    if (sold) sales += price;
+    coins += price;
+    notifyListeners();
+  }
+
+  /// Somebody wanted to go to a [kind] of shop that is not there.
+  void wish(ShopKind kind) => wishes.update(kind, (n) => n + 1, ifAbsent: () => 1);
+
+  /// The shops people missed today, the most wanted first.
+  List<MapEntry<ShopKind, int>> get topWishes => wishes.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+
+  void drop(Zone zone, Litter piece) {
+    if (litter[zone]!.length < maxLitter) litter[zone]!.add(piece);
+  }
+
+  bool isDirty(Zone zone) => litter[zone]!.length >= dirtyFrom;
+
+  /// The piece of litter nearest to ([x], [y]) and how far away it is.
+  (Litter?, double) litterNear(Zone zone, double x, double y) {
+    Litter? found;
+    var closest = double.infinity;
+    for (final m in litter[zone]!) {
+      final far = sqrt(pow(m.x - x, 2) + pow(m.y - 2 - y, 2));
+      if (far < closest) (found, closest) = (m, far);
+    }
+    return (found, closest);
+  }
+
+  /// Takes [piece] away, unless somebody else has done so before.
+  void sweep(Zone zone, Litter piece, {Employee? by}) {
+    if (litter[zone]!.remove(piece)) by?.done++;
+  }
+
+  /// The player picks [piece] up and finds a coin under it.
+  bool pickUp(Zone zone, Litter piece) {
+    if (!litter[zone]!.remove(piece)) return false;
+    _take(1, sold: false);
+    return true;
+  }
+
+  /// Cleans the toilet on [lot].
+  void scrub(Lot lot, {Employee? by}) {
+    if (lot.uses == 0) return;
+    lot.uses = 0;
+    by?.done++;
+    notifyListeners();
+  }
+
+  /// What all the staff together get for a day.
+  int get wageBill => staff.fold(0, (sum, p) => sum + p.job.wage);
+
+  int _countOf(Job job) => staff.where((p) => p.job == job).length;
+
+  /// Why nobody can be hired as [job] right now, or null if somebody can.
+  String? hiringObstacle(Job job) {
+    if (job.shop case final shop?) {
+      final shops = lots.where((l) => l.shop == shop).length;
+      if (shops == 0) return 'ต้องสร้าง${shop.label}ก่อน';
+      if (_countOf(job) >= shops * maxPerShop) return 'ครบแล้ว ร้านละ $maxPerShop คน';
+    } else if (_countOf(job) >= maxCleaners) {
+      return 'ครบแล้ว $maxCleaners คน';
+    }
+    return coins < job.wage ? 'เหรียญไม่พอ' : null;
+  }
+
+  /// Takes somebody on and pays them for today.
+  Employee? hire(Job job, [Random? random]) {
+    if (hiringObstacle(job) != null) return null;
+    final person = Employee.random(job, staff.map((p) => p.name), random ?? Random())..paid = false;
+    staff.add(person);
+    payWage(person);
+    return person;
+  }
+
+  void dismiss(Employee person) {
+    staff.remove(person);
+    for (final lot in lots) {
+      lot.keepers.remove(person);
+    }
+    _changed();
+  }
+
+  /// Pays [person] for today; returns false if there is not enough money.
+  bool payWage(Employee person) {
+    if (person.paid || coins < person.job.wage) return false;
+    _payOut(person);
+    _changed();
+    return true;
+  }
+
+  void _payOut(Employee person) {
+    coins -= person.job.wage;
+    wages += person.job.wage;
+    person.paid = true;
   }
 
   /// A visitor has made up their mind about [pen].
@@ -393,6 +607,22 @@ class Zoo extends ChangeNotifier {
     moods.updateAll((_, _) => 0);
     praise.clear();
     complaints.clear();
+    wishes.clear();
+    sales = 0;
+    wages = 0;
+    for (final lot in lots) {
+      lot
+        ..customers = 0
+        ..takings = 0
+        ..keepers.clear();
+    }
+    for (final person in staff) {
+      person
+        ..done = 0
+        ..takings = 0
+        ..paid = false;
+      if (coins >= person.job.wage) _payOut(person);
+    }
     _changed();
   }
 
@@ -422,6 +652,26 @@ class Zoo extends ChangeNotifier {
         'complaints': {
           for (final MapEntry(key: (topic, pen), :value) in complaints.entries) '${topic.name}/${pens.indexOf(pen)}': value,
         },
+        'sales': sales,
+        'wages': wages,
+        'wishes': {for (final MapEntry(:key, :value) in wishes.entries) key.name: value},
+        'staff': [for (final p in staff) p.save()],
+        'litter': {
+          for (final MapEntry(key: zone, value: pieces) in litter.entries)
+            if (pieces.isNotEmpty)
+              zone.name: [for (final m in pieces) [m.kind.index, m.x.round(), m.y.round()]],
+        },
+        'lots': [
+          for (final l in lots)
+            {
+              'shop': ?l.shop?.name,
+              'colour': l.colour,
+              'customers': l.customers,
+              'takings': l.takings,
+              'uses': l.uses,
+              'decor': [for (final d in l.decor) d.name],
+            },
+        ],
         'read': [..._read],
         'debut': _debut,
         'pens': [
@@ -466,12 +716,43 @@ class Zoo extends ChangeNotifier {
           _settle(pen, animal);
           pen._since = (entry['since'] ?? day) as int;
         }
-        final known = Decor.values.asNameMap();
-        pen.decor.addAll([for (final name in entry['decor'] as List) ?known[name]].take(maxDecor));
+        _furnish(pen, entry['decor'] as List);
       }
+      _restoreShops(data);
       return true;
     } on Object {
       return false;
+    }
+  }
+
+  void _furnish(Plot plot, List<dynamic> names) {
+    final known = Decor.values.asNameMap();
+    plot.decor.addAll([for (final name in names) ?known[name]].take(plot.room));
+  }
+
+  /// Shops, staff and litter, which older saves do not have.
+  void _restoreShops(Map<String, dynamic> data) {
+    sales = (data['sales'] ?? 0) as int;
+    wages = (data['wages'] ?? 0) as int;
+    final kinds = ShopKind.values.asNameMap(), zones = Zone.values.asNameMap();
+    for (final MapEntry(:key, :value) in ((data['wishes'] ?? {}) as Map).entries) {
+      if (kinds[key] case final kind?) wishes[kind] = value as int;
+    }
+    for (final (i, entry) in ((data['lots'] ?? []) as List).cast<Map<String, dynamic>>().take(lotCount).indexed) {
+      lots[i]
+        ..shop = kinds[entry['shop']]
+        ..colour = entry['colour'] as int
+        ..customers = entry['customers'] as int
+        ..takings = entry['takings'] as int
+        ..uses = entry['uses'] as int;
+      _furnish(lots[i], entry['decor'] as List);
+    }
+    staff.addAll(((data['staff'] ?? []) as List).cast<Map<String, dynamic>>().map(Employee.restore).nonNulls);
+    for (final MapEntry(:key, :value) in ((data['litter'] ?? {}) as Map).entries) {
+      for (final piece in (value as List).cast<List<dynamic>>()) {
+        final [kind, x, y] = piece.cast<int>();
+        litter[zones[key]]?.add(Litter(Trash.values[kind], x.toDouble(), y.toDouble()));
+      }
     }
   }
 }

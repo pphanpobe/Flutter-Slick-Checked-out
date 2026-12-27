@@ -12,16 +12,18 @@ import '../zoo/pixel_ui.dart';
 import '../zoo/scenery.dart';
 import '../zoo/zoo.dart';
 import 'pen_screen.dart';
+import 'plot_view.dart';
 
 /// How the day went, and the button that starts the next one.
 class DayScreen extends StatelessWidget {
-  const DayScreen({super.key, required this.park, required this.state, required this.onNextDay});
+  const DayScreen(
+      {super.key, required this.park, required this.state, required this.onShowZoo, required this.onShowStaff});
 
   final Park park;
   final GameState state;
 
-  /// Shows the zoo again.
-  final VoidCallback onNextDay;
+  final VoidCallback onShowZoo;
+  final VoidCallback onShowStaff;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class DayScreen extends StatelessWidget {
         final ranked = zoo.filled.toList()..sort((a, b) => b.hearts.compareTo(a.hearts));
         final complaints = [for (final c in zoo.worstComplaints) if (c.pen.animal != null) c], praise = zoo.topPraise;
         final best = ranked.firstOrNull;
-        final worst = complaints.firstOrNull?.pen ?? (ranked.length > 1 && ranked.last.hearts < 5 ? ranked.last : null);
+        final worst = complaints.where((c) => c.topic != Topic.litter).firstOrNull?.pen ?? (ranked.length > 1 && ranked.last.hearts < 5 ? ranked.last : null);
         return ListView(
           children: [
             _title(zoo),
@@ -72,16 +74,29 @@ class DayScreen extends StatelessWidget {
                     ),
                   if (praise.isNotEmpty) ...[
                     _heading(context, 'คนชอบเพราะ'),
-                    for (final MapEntry(key: topic, value: n) in praise.take(3)) _row(context, topic, topic.like!, n),
+                    for (final MapEntry(key: topic, value: n) in praise.take(3)) _row(context, topic.icon, topic.like!, n),
                   ],
                   if (complaints.isNotEmpty) ...[
                     _heading(context, 'คนบ่นเรื่อง'),
                     for (final (:topic, :pen, :count) in complaints.take(3))
                       InkWell(
-                        onTap: () => PenScreen.open(context, state, park, pen),
-                        child: _row(context, topic, topic.dislike!, count, more: '${pen.animal!.name}: ${topic.fix}'),
+                        onTap: topic == Topic.litter ? onShowStaff : () => PenScreen.open(context, state, park, pen),
+                        child: _row(context, topic.icon, topic.dislike!, count,
+                            more: '${topic == Topic.litter ? 'โซน${pen.zone.label}' : pen.animal!.name}: ${topic.fix}'),
                       ),
                   ],
+                  if (zoo.wishes.isNotEmpty) ...[
+                    _heading(context, 'คนอยากได้แต่ยังไม่มี'),
+                    for (final MapEntry(key: kind, value: n) in zoo.topWishes.take(3))
+                      InkWell(
+                        onTap: () {
+                          park.shown.value = Zone.plaza;
+                          onShowZoo();
+                        },
+                        child: _row(context, kind.icon, kind.label, n),
+                      ),
+                  ],
+                  if (zoo.sales > 0 || zoo.wages > 0) ..._money(context, zoo),
                   if (zoo.visits > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -120,13 +135,23 @@ class DayScreen extends StatelessWidget {
                         child: FilledButton(
                           onPressed: () {
                             zoo.nextDay();
-                            onNextDay();
+                            onShowZoo();
                           },
                           child: const Text('เปิดวันใหม่'),
                         ),
                       ),
                     ],
                   ),
+                  if (zoo.staff.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                          zoo.coins < zoo.wageBill
+                              ? 'ค่าจ้างวันใหม่ ${withCommas(zoo.wageBill)} เหรียญ แต่เหรียญไม่พอ คนที่ไม่ได้ค่าจ้างจะหยุดงาน'
+                              : 'เปิดวันใหม่แล้วจะจ่ายค่าจ้าง ${withCommas(zoo.wageBill)} เหรียญ',
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall!.copyWith(color: zoo.coins < zoo.wageBill ? redInk : quiet)),
+                    ),
                 ],
               ),
             ),
@@ -141,14 +166,37 @@ class DayScreen extends StatelessWidget {
         child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       );
 
-  Widget _row(BuildContext context, Topic topic, String title, int count, {String? more}) {
+  /// What came in today and what the staff got.
+  List<Widget> _money(BuildContext context, Zoo zoo) {
+    final text = Theme.of(context).textTheme;
+    Widget line(String title, int coins, {bool total = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              Expanded(child: Text(title, style: total ? text.titleMedium : text.bodyMedium)),
+              Text('${coins < 0 ? '−' : ''}${withCommas(coins.abs())}',
+                  style: text.titleMedium!.copyWith(color: coins < 0 ? redInk : null)),
+            ],
+          ),
+        );
+    return [
+      _heading(context, 'รายรับรายจ่าย'),
+      line('คนดูสัตว์', zoo.earned),
+      line('ร้านค้าและของที่เดินขาย', zoo.sales),
+      line('ค่าจ้างพนักงาน', -zoo.wages),
+      const Divider(color: sand, thickness: 2, height: 8),
+      line('เหลือ', zoo.earned + zoo.sales - zoo.wages, total: true),
+    ];
+  }
+
+  Widget _row(BuildContext context, PixIcon icon, String title, int count, {String? more}) {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(topic.icon))),
+          SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(icon))),
           const SizedBox(width: 6),
           Expanded(
             child: Text.rich(TextSpan(text: title, style: text.bodyMedium, children: [

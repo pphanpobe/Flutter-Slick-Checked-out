@@ -8,12 +8,16 @@ import '../zoo/icons.dart';
 import '../zoo/park.dart';
 import '../zoo/pix_cache.dart';
 import '../zoo/pixel_ui.dart';
+import '../zoo/shops.dart';
+import '../zoo/team.dart';
 import '../zoo/zoo.dart';
 import 'pen_screen.dart';
 import 'picker_screen.dart';
+import 'shop_screen.dart';
+import 'staff_screen.dart';
 import 'visitor_card.dart';
 
-/// The open zoo: one page of pens per zone, swiped sideways.
+/// The open zoo: one page per zone, swiped sideways.
 class ZooScreen extends StatefulWidget {
   const ZooScreen({super.key, required this.park, required this.state, required this.onCloseDay});
 
@@ -28,13 +32,30 @@ class ZooScreen extends StatefulWidget {
 }
 
 class _ZooScreenState extends State<ZooScreen> {
-  final _pages = PageController();
-  int _page = 0;
+  late final _pages = PageController(initialPage: _page);
+  late int _page = widget.park.shown.value.index;
 
   Zoo get _zoo => widget.park.zoo;
 
   @override
+  void initState() {
+    super.initState();
+    widget.park.shown.addListener(_turn);
+  }
+
+  /// Turns to the zone that somebody else has chosen.
+  void _turn() {
+    if (widget.park.shown.value.index != _page) _pages.jumpToPage(widget.park.shown.value.index);
+  }
+
+  void _turned(int page) {
+    setState(() => _page = page);
+    widget.park.shown.value = Zone.values[page];
+  }
+
+  @override
   void dispose() {
+    widget.park.shown.removeListener(_turn);
     _pages.dispose();
     super.dispose();
   }
@@ -54,13 +75,21 @@ class _ZooScreenState extends State<ZooScreen> {
   Future<void> _tend(Pen pen) async {
     final last = await PenScreen.open(context, widget.state, widget.park, pen);
     // Follow an animal that moved to another zone.
-    if (last != null && mounted) _pages.jumpToPage(last.zone.index);
+    if (last != null && mounted) widget.park.shown.value = last.zone;
   }
 
-  /// Hears what a visitor has to say.
-  Future<void> _ask(Visitor visitor) async {
-    final pen = await showVisitorCard(context, visitor, _zoo);
-    if (pen != null && mounted) await _tend(pen);
+  /// Hears what a visitor has to say, looks in on somebody at work or picks up
+  /// litter.
+  Future<void> _touch(Zone zone, Object touched) async {
+    switch (touched) {
+      case Visitor visitor:
+        final pen = await showVisitorCard(context, visitor, _zoo);
+        if (pen != null && mounted) await _tend(pen);
+      case Worker(:final person):
+        await showStaffCard(context, widget.park, person);
+      case Litter piece:
+        if (_zoo.pickUp(zone, piece)) widget.park.crowds[zone]!.pops.add(CoinPop(piece.x, piece.y - 6, 1));
+    }
   }
 
   Future<void> _offer(Pen pen) async {
@@ -100,8 +129,9 @@ class _ZooScreenState extends State<ZooScreen> {
                 PageView.builder(
                   controller: _pages,
                   itemCount: Zone.values.length,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i], _tap, _ask),
+                  onPageChanged: _turned,
+                  itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i],
+                      onPen: _tap, onLot: (lot) => ShopScreen.open(context, widget.park, lot), onTouch: _touch),
                 ),
                 Positioned(right: 0, top: 0, child: _MusicButton(widget.state.music)),
                 Positioned(
@@ -163,9 +193,13 @@ class _ZooScreenState extends State<ZooScreen> {
                                 Text(zone.label, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w700)),
                                 Row(
                                   children: [
-                                    PixImage.icon(PixIcon.heart, scale: 1.6),
+                                    PixImage.icon(zone == Zone.plaza ? PixIcon.coin : PixIcon.heart,
+                                        scale: zone == Zone.plaza ? 1.3 : 1.6),
                                     const SizedBox(width: 4),
-                                    Text(_zoo.averageHearts(zone)?.toStringAsFixed(1) ?? 'ยังไม่มีสัตว์',
+                                    Text(
+                                        zone == Zone.plaza
+                                            ? 'วันนี้ ${withCommas(_zoo.sales)}'
+                                            : _zoo.averageHearts(zone)?.toStringAsFixed(1) ?? 'ยังไม่มีสัตว์',
                                         style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700)),
                                   ],
                                 ),
@@ -255,12 +289,15 @@ class _Status extends StatelessWidget {
 }
 
 class _ZonePage extends StatelessWidget {
-  const _ZonePage(this.park, this.zone, this.onTap, this.onVisitor);
+  const _ZonePage(this.park, this.zone, {required this.onPen, required this.onLot, required this.onTouch});
 
   final Park park;
   final Zone zone;
-  final void Function(Pen) onTap;
-  final void Function(Visitor) onVisitor;
+  final void Function(Pen) onPen;
+  final void Function(Lot) onLot;
+
+  /// Called with the visitor, worker or piece of litter that was tapped.
+  final void Function(Zone, Object) onTouch;
 
   @override
   Widget build(BuildContext context) {
@@ -278,17 +315,23 @@ class _ZonePage extends StatelessWidget {
                   for (final pen in park.zoo.pensIn(zone))
                     Positioned.fromRect(
                       rect: fit.penRect(pen.index),
-                      child: _PenSign(pen, fit.scale, () => onTap(pen)),
+                      child: _PenSign(pen, fit.scale, () => onPen(pen)),
                     ),
+                  if (zone == Zone.plaza)
+                    for (final lot in park.zoo.lots)
+                      Positioned.fromRect(
+                        rect: fit.penRect(lot.index),
+                        child: _LotSign(lot, park.zoo, fit.scale, () => onLot(lot)),
+                      ),
                 ],
               ),
             ),
             // People stand in front of the pens, so they come first.
             GestureDetector(
               onTapUp: (d) {
-                if (_visitorAt(fit, d.localPosition) case final visitor?) onVisitor(visitor);
+                if (_at(fit, d.localPosition) case final touched?) onTouch(zone, touched);
               },
-              child: CustomPaint(painter: _TouchArea((at) => _visitorAt(fit, at) != null)),
+              child: CustomPaint(painter: _TouchArea((at) => _at(fit, at) != null)),
             ),
           ],
         );
@@ -296,9 +339,11 @@ class _ZonePage extends StatelessWidget {
     );
   }
 
-  Visitor? _visitorAt(PageFit fit, Offset at) {
+  Object? _at(PageFit fit, Offset at) {
     final x = at.dx / fit.scale - fit.left, y = at.dy / fit.scale - fit.top;
-    return park.crowds[zone]!.visitorAt(x, y);
+    final (piece, far) = park.zoo.litterNear(zone, x, y);
+    if (far < 5) return piece;
+    return park.team.workerAt(zone, x, y) ?? park.crowds[zone]!.visitorAt(x, y) ?? (far < 11 ? piece : null);
   }
 }
 
@@ -316,6 +361,51 @@ class _TouchArea extends CustomPainter {
 
   @override
   bool shouldRepaint(_TouchArea old) => false;
+}
+
+/// What a lot is for or what its shop needs, in letters that grow with the
+/// picture. The whole lot is the button.
+class _LotSign extends StatelessWidget {
+  const _LotSign(this.lot, this.zoo, this.scale, this.onTap);
+
+  final Lot lot;
+  final Zoo zoo;
+  final double scale;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shop = lot.shop, job = shop?.job;
+    final need = shop == null
+        ? 'สร้างร้าน'
+        : lot.isDirty
+            ? 'ต้องล้าง'
+            : job != null && !zoo.staff.any((p) => p.job == job && p.paid)
+                ? 'ต้องจ้างคน'
+                : null;
+    return MediaQuery.withNoTextScaling(
+      child: Semantics(
+        button: true,
+        label: [shop?.label ?? 'ช่องว่าง', ?need].join(' '),
+        onTap: onTap,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: need == null
+              ? null
+              : Align(
+                  alignment: Alignment(0, shop == null ? .45 : .72),
+                  child: Container(
+                    decoration: BoxDecoration(color: shop == null ? paper : mango, border: Border.all(color: dusk, width: scale)),
+                    padding: EdgeInsets.symmetric(horizontal: 4 * scale, vertical: scale * .5),
+                    child: Text(need, style: TextStyle(fontSize: 7.5 * scale, height: 1.2, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The name board of a pen, or what an empty one is for. The whole pen is the

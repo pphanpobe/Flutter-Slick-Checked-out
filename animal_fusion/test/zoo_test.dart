@@ -10,6 +10,7 @@ import 'package:animal_fusion/zoo/looks.dart';
 import 'package:animal_fusion/zoo/opinions.dart';
 import 'package:animal_fusion/zoo/scenery.dart';
 import 'package:animal_fusion/zoo/traits.dart';
+import 'package:animal_fusion/zoo/walker.dart';
 import 'package:animal_fusion/zoo/zoo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,7 +28,7 @@ void main() {
       expect(c.homes, isNotEmpty, reason: s.id);
       expect(c.homes.every(c.fits), isTrue, reason: s.id);
     }
-    for (final z in Zone.values) {
+    for (final z in Zone.habitats) {
       final count = allSpecies.where((s) => Creature.pure(s).homes.contains(z)).length;
       expect(count, greaterThanOrEqualTo(8), reason: z.label);
     }
@@ -172,7 +173,7 @@ void main() {
       expect(t.like ?? t.dislike, isNotNull);
       expect(t.fix != null, t.dislike != null, reason: t.name);
     }
-    expect(Topic.values.length, 20);
+    expect(Topic.values.length, 21);
   });
 
   test('every animal can earn five hearts and has a decoration it likes', () async {
@@ -264,7 +265,7 @@ void main() {
     expect(pen.decor, {Decor.log, Decor.swing});
     expect(zoo.coins, 200 - 3 * decorPrice);
 
-    for (final zone in Zone.values) {
+    for (final zone in Zone.habitats) {
       for (final a in Decor.values) {
         for (final b in Decor.values) {
           for (final c in Decor.values) {
@@ -306,7 +307,7 @@ void main() {
         expect(onRow || (v.x >= 86 && v.x <= 106), isTrue, reason: 'visitor at ${v.x}, ${v.y}');
       }
       for (final p in zoo.pensIn(Zone.savanna).where((p) => p.animal != null)) {
-        final slots = [for (final v in crowd.visitors) if (v.pen == p) v.slot];
+        final slots = [for (final v in crowd.visitors.cast<Onlooker>()) if (v.pen == p) v.slot];
         expect(slots.toSet().length, slots.length, reason: 'two visitors in one spot');
       }
     }

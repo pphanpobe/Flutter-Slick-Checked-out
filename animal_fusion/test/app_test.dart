@@ -6,6 +6,7 @@ import 'package:animal_fusion/game_state.dart';
 import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
 import 'package:animal_fusion/species.dart';
+import 'package:animal_fusion/zoo/crowd.dart';
 import 'package:animal_fusion/zoo/opinions.dart';
 import 'package:animal_fusion/zoo/park.dart';
 import 'package:animal_fusion/zoo/pixel_ui.dart';
@@ -170,7 +171,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (i < 10) continue;
       final crowd = page().park.crowds[Zone.jungle]!;
-      for (final v in crowd.visitors) {
+      for (final v in crowd.visitors.cast<Onlooker>()) {
         if (v.moodTime <= 1 || v.verdict!.said.every((o) => o.good) || crowd.visitorAt(v.x, v.y - 12) != v) continue;
         final fit = page().fit;
         final corner = tester.getTopLeft(find.byWidgetPredicate((w) => w is CustomPaint && w.painter == page()));

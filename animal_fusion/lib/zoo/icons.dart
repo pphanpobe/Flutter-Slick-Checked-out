@@ -68,6 +68,19 @@ enum PixIcon {
   fan('....k..../...kgk.../kkkkykkkk/kgyyyygGk/.kgyygGk./..kgggk../.kggkgGk./.kgk.kGk./.kk...kk.'),
   flag('kk......./kkrrrrrrk/kkrrrrrrk/kkWWWWWWk/kkWWWWWWk/kkcccccck/kkkkkkkkk/kk......./kk.......'),
   sign('kkkkkkkkk/kWWWWWWWk/kWBBBBBWk/kWWWWWWWk/kWBBBWWWk/kWWWWWWWk/kkkkkkkkk/...knk.../...knk...'),
+  litter('...kkk.../kkkkkkkkk/kbbbbbbbk/kkkkkkkkk/.kbWbWbk./.kbWbWbk./.kbWbWbk./.kBBBBBk./.kkkkkkk.'),
+
+  // The shopping square and the people who work there.
+  team('...kkkkk.../..kttttWk../..ktttttkk./.kkkkkkkkkk/..knknknk../..knnnnnk../...kkkkk.../..kttWttk../.kntWWWtnk./.kntWWWtnk./.kkkkkkkkk.'),
+  toilet('...c...r.../..ccc.rrr../...c...r.../..ccc.rrr../.cccccrrrrr/..cccrrrrr./..c.c.r.r../..c.c.r.r..'),
+  juice('......rr./.....r.../kkkkkkkkk/kWWWWWWWk/.kGGGGGk./.kGgGGGk./.kGgGGGk./..kGGGk../..kkkkk..'),
+  cone('..kkkkk../.kwwwwwk./kwWwwwwrk/kwwwwwwrk/.kkkkkkk./.knGnGnk./..knGnk../...knk.../....k....'),
+  bag('...kkk.../..k...k../kkkkkkkkk/kggggggGk/kgrrgrrGk/kgrrrrrGk/kggrrrgGk/kgggrggGk/kkkkkkkkk'),
+  camera('...kkkk..../kkkkkkkkkkk/kbbbbbbbbgk/kbbkkkkkbbk/kBbkWcckbBk/kBbkccCkbBk/kBBkkkkkBBk/kkkkkkkkkkk'),
+  target('..kkkkk../.krrrrrk./krWWWWWrk/krWrrrWrk/krWrgrWrk/krWrrrWrk/krWWWWWrk/.krrrrrk./..kkkkk..'),
+  bowl('..b...b../...b...b./..b...b../kkkkkkkkk/kgyggygGk/kkkkkkkkk/krrrrrrdk/.krrrrdk./..kkkkk..'),
+  carousel('....g..../...krk.../..krWrk../.krWrWrk./krWrWrWrk/kkkkkkkkk/.k.nnk.k./.knnn.nnk/.k.n.kn.k/kkkkkkkkk'),
+
   ghost('..kkkkk../.kWWWWWk./kWkkWkkWk/kWkkWkkWk/kWWWWWWWk/kWWkkkWWk/kWWWWWWWk/kWkWWWkWk/.k.kkk.k.');
 
   const PixIcon(this._rows);

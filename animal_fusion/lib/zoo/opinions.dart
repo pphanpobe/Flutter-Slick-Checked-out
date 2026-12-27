@@ -5,7 +5,7 @@ import 'icons.dart';
 import 'traits.dart';
 import 'zoo.dart';
 
-/// The twenty things visitors notice about a pen.
+/// The things visitors notice about a pen and the path in front of it.
 enum Topic {
   cute(PixIcon.cute, like: 'น่ารักจนเด็ก ๆ หลง'),
   rare(PixIcon.gem, like: 'เป็นสัตว์หายาก'),
@@ -24,6 +24,7 @@ enum Topic {
   asleep(PixIcon.zzz, dislike: 'กลางวันสัตว์หลับ', fix: 'ใส่บ้านไม้หรือเต็นท์ให้มืด มันจะตื่นให้ดู'),
   hot(PixIcon.heat, dislike: 'ตอนเที่ยงสัตว์ร้อน', fix: 'ใส่ต้นไม้ บ่อน้ำ หรือน้ำพุ'),
   crowded(PixIcon.crowd, dislike: 'คนแน่น มองไม่เห็น', fix: 'วางสัตว์เพิ่มในโซนนี้ คนจะได้กระจาย'),
+  litter(PixIcon.litter, dislike: 'มีขยะเกลื่อน', fix: 'แตะที่ขยะเพื่อเก็บเอง หรือจ้างพนักงานทำความสะอาด'),
   favourite(PixIcon.fan, like: 'เจอสัตว์ตัวโปรด'),
   homeland(PixIcon.flag, like: 'เจอสัตว์ประจำชาติของเขา'),
   learned(PixIcon.sign, like: 'ได้ความรู้จากป้าย'),
@@ -153,6 +154,7 @@ class Taste {
       if (fear case final fear? when fear.of(c) && !(pen.zoo?.hasSign(c) ?? false))
         Opinion(Topic.afraid, false, text: 'กลัว${fear.label}', weight: 2),
       if (crowded && child) const Opinion(Topic.crowded, false),
+      if (pen.zoo?.isDirty(pen.zone) ?? false) const Opinion(Topic.litter, false),
       for (final o in pen.opinionsOn(c))
         if (o.holdsAt(hour))
           switch (o.topic) {

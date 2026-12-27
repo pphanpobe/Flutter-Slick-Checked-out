@@ -1,8 +1,10 @@
 import 'dart:math';
 
-import 'crowd.dart';
+import 'buildings.dart';
 import 'pixels.dart';
+import 'staff.dart';
 import 'traits.dart';
+import 'walker.dart';
 import 'zoo.dart';
 
 /// Ground colours of a zone: main, patch, blades of grass, specks.
@@ -13,6 +15,7 @@ const _ground = {
   Zone.forest: (0xFF7DB565, 0xFF8CC273, 0xFF5D9850, 0xFFCFE39A),
   Zone.snow: (0xFFE6F1F8, 0xFFF5FAFD, 0xFFC3DBE9, 0xFFFFFFFF),
   Zone.lake: (0xFFF0DFA6, 0xFFF7EABC, 0xFFD9BF7C, 0xFFFFF6D8),
+  Zone.plaza: (0xFF9AD27A, 0xFFA9DC8A, 0xFF74B85C, 0xFFFFD0E2),
 };
 
 /// Path colours: main, speckle, edge.
@@ -23,6 +26,7 @@ const _path = {
   Zone.snow: (0xFFCFDAE4, 0xFFB9C8D6, 0xFF8AA3B8),
   Zone.forest: (0xFFDCC290, 0xFFC6A672, 0xFF6F7A48),
   Zone.farm: (0xFFE9CF9C, 0xFFD3B27C, 0xFFB8945C),
+  Zone.plaza: (0xFFD9DCE6, 0xFFC4C9D8, 0xFF8F97AE),
 };
 
 const _leaves = [0xFF8DDC66, 0xFF55B04B, 0xFF358A45];
@@ -60,7 +64,8 @@ void _paintGround(Pix p, Zone zone, [int k = 0]) {
   }
 }
 
-void _pool(Pix p, int cx, int cy, int rx, int ry) {
+/// Water with a sandy edge.
+void pool(Pix p, int cx, int cy, int rx, int ry) {
   for (var j = -ry - 3; j <= ry + 3; j++) {
     for (var i = -rx - 3; i <= rx + 3; i++) {
       final wobble = 1 + (noise((i / 7).floor(), (j / 5).floor(), 3) - .5) * .12;
@@ -79,7 +84,7 @@ void _pool(Pix p, int cx, int cy, int rx, int ry) {
 
 void _plant(Pix p, Zone zone, int x, int y) {
   switch (zone) {
-    case Zone.farm:
+    case Zone.farm || Zone.plaza:
       p.shadow(x, y, 11, 4);
       p.rect(_bark, x - 4, y - 9, 8, 10);
       p.rect(0xFF8A5A3A, x - 3, y - 9, 6, 9);
@@ -156,7 +161,7 @@ List<Thing> thingsIn(Pen pen) {
   };
   final decor = <Thing>[];
   for (final d in pen.shownDecor) {
-    final kind = _kindOf(d);
+    final kind = kindOf(d);
     if (kind == null) continue;
     final wishes = switch (d) {
       Decor.tree => lake ? const [2, 0, 1] : const [0, 2, 1],
@@ -178,7 +183,7 @@ List<Thing> thingsIn(Pen pen) {
 }
 
 /// How a decoration looks, or null for a pond, which is part of the ground.
-Kind? _kindOf(Decor d) => switch (d) {
+Kind? kindOf(Decor d) => switch (d) {
       Decor.pond => null,
       Decor.tree => Kind.plant,
       Decor.toy => Kind.ball,
@@ -211,7 +216,8 @@ final lampPosts = <Thing>[
 /// Height of a lamp's light above the ground.
 const lampHeight = 23;
 
-void _put(Pix p, Zone zone, Kind kind, int x, int y) {
+/// Stands a thing on the ground at ([x], [y]).
+void putThing(Pix p, Zone zone, Kind kind, int x, int y) {
   switch (kind) {
     case Kind.plant:
       _plant(p, zone, x, y);
@@ -267,7 +273,7 @@ const thingFoot = (x: 28, y: 48);
 /// One thing on its own.
 Pix paintThing(Zone zone, Kind kind) {
   final p = Pix(56, 52);
-  _put(p, zone, kind, thingFoot.x, thingFoot.y);
+  putThing(p, zone, kind, thingFoot.x, thingFoot.y);
   return p;
 }
 
@@ -641,15 +647,15 @@ int decorIconSize(Decor decor) => decor == Decor.tree ? 49 : 31;
 
 /// A decoration as shown on its button.
 Pix paintDecor(Zone zone, Decor decor) {
-  final size = decorIconSize(decor), p = Pix(size, size), kind = _kindOf(decor);
+  final size = decorIconSize(decor), p = Pix(size, size), kind = kindOf(decor);
   if (kind != null) {
     final low = zone == Zone.jungle || decor != Decor.tree ? 4 : 9;
-    _put(p, zone, kind, size ~/ 2, size - low);
+    putThing(p, zone, kind, size ~/ 2, size - low);
   } else if (zone == Zone.lake) {
-    _pool(p, 15, 18, 12, 7);
+    pool(p, 15, 18, 12, 7);
     _lily(p, 15, 19);
   } else {
-    _pool(p, 15, 18, 12, 6);
+    pool(p, 15, 18, 12, 6);
   }
   return p;
 }
@@ -659,9 +665,9 @@ Pix paintPen(Pen pen) {
   final p = Pix(penWidth, penHeight), zone = pen.zone, lake = zone == Zone.lake;
   _paintGround(p, zone, zone.index * pensPerZone + pen.index);
   if (lake) {
-    _pool(p, 40, 37, 34, 12);
+    pool(p, 40, 37, 34, 12);
   } else if (pen.shownDecor.contains(Decor.pond)) {
-    _pool(p, 60, 42, 13, 5);
+    pool(p, 60, 42, 13, 5);
   }
   if (!lake && zone != Zone.snow) {
     final petals = zone == Zone.jungle ? 0xFFFF9EC4 : 0xFFFFFFFF;
@@ -675,7 +681,7 @@ Pix paintPen(Pen pen) {
     _lily(p, 58, 44);
   }
   for (final t in thingsIn(pen)) {
-    _put(p, zone, t.kind, t.x, t.y);
+    putThing(p, zone, t.kind, t.x, t.y);
   }
   p.rect(ink, 0, 0, penWidth, 1);
   p.rect(ink, 0, 0, 1, penHeight);
@@ -747,6 +753,10 @@ Pix paintZone(Zone zone, int width, int height, int left, int top) {
       int c;
       if (!path(x + 1, y) || !path(x - 1, y) || !path(x, y + 1) || !path(x, y - 1)) {
         c = edge;
+      } else if (zone == Zone.plaza) {
+        // Flagstones, every other row half a stone along.
+        final shift = (y ~/ 5).isOdd ? 5 : 0;
+        c = y % 5 == 0 || (x + shift) % 10 == 0 ? speckle : (noise((x + shift) ~/ 10, y ~/ 5, 6) > .7 ? 0xFFE8EAF1 : main);
       } else if (zone == Zone.lake) {
         final up = along(x, y) && !across(y);
         c = (up ? y : x) % 7 == 0 ? edge : ((up ? x : y) % 9 < 4 ? main : 0xFFD8A970);
@@ -757,7 +767,7 @@ Pix paintZone(Zone zone, int width, int height, int left, int top) {
     }
   }
   for (final t in backTrees) {
-    _put(p, zone, t.kind, left + t.x, top + t.y);
+    putThing(p, zone, t.kind, left + t.x, top + t.y);
   }
   return p;
 }
@@ -765,9 +775,23 @@ Pix paintZone(Zone zone, int width, int height, int left, int top) {
 /// A square of a zone's ground with its typical tree, used as its picture.
 Pix paintZoneIcon(Zone zone) {
   const size = 18;
+  if (zone == Zone.plaza) {
+    final p = Pix(size, size);
+    _paintGround(p, zone, 1);
+    p.rect(0xFFD9DCE6, 0, 15, size, 3);
+    p.rect(ink, 2, 7, 14, 9);
+    p.rect(0xFFFFF0D2, 3, 7, 12, 8);
+    p.rect(0xFF6B4A3A, 4, 8, 10, 4);
+    p.rect(0xFFB98352, 3, 12, 12, 3);
+    p.rect(ink, 0, 1, 18, 7);
+    for (var i = 0; i < 16; i++) {
+      p.rect((i ~/ 3).isEven ? 0xFFEF4766 : 0xFFFFFFFF, 1 + i, 2, 1, i % 3 == 1 ? 6 : 5);
+    }
+    return p;
+  }
   final p = Pix(24, 24);
   _paintGround(p, zone, 1);
-  if (zone == Zone.lake) _pool(p, 14, 17, 12, 6);
+  if (zone == Zone.lake) pool(p, 14, 17, 12, 6);
   final tree = Pix(40, 40);
   _plant(tree, zone, 18, 38);
   // Every kind of tree has its crown at a different height.
@@ -830,7 +854,8 @@ Pix paintVisitor(VisitorLook look, Facing facing, int step) {
     ...legs.skip(1),
   ];
   final hair = _hair[look.hair];
-  final (shirt, light) = _shirts[look.shirt];
+  final uniform = uniforms[look.job];
+  final (shirt, light) = uniform == null ? _shirts[look.shirt] : (uniform.$1, uniform.$2);
   final person = Pix.art(rows, {
     'k': ink,
     'h': hair,
@@ -841,12 +866,21 @@ Pix paintVisitor(VisitorLook look, Facing facing, int step) {
     'l': _trousers[look.trousers],
   });
   final p = Pix(13, rows.length + 3)..draw(person, 1, 3);
-  if (look.hat case final hat?) {
-    final right = side == Facing.right;
+  final right = side == Facing.right;
+  if (uniform?.$4 case final apron? when side != Facing.back) {
+    right ? p.rect(apron, 8, 10, 1, 5) : p.rect(apron, 4, 11, 5, 4);
+  }
+  if (look.job == Job.chef) {
+    p.rect(ink, 3, 0, 7, 6);
+    p.rect(ink, 2, 1, 9, 3);
+    p.rect(0xFFFFFFFF, 3, 1, 7, 3);
+    p.rect(0xFFFFFFFF, 4, 4, 5, 2);
+    p.rect(0xFFDDE3EC, 4, 5, 5, 1);
+  } else if (uniform?.$3 ?? (look.hat == null ? null : _bright[look.hat!]) case final cap?) {
     p.rect(ink, 3, 2, 7, 1);
-    p.rect(_bright[hat], 3, 3, 7, 3);
+    p.rect(cap, 3, 3, 7, 3);
     p.rect(ink, 2, 6, 9, 1);
-    p.rect(_bright[hat], right ? 6 : 3, 5, right ? 6 : 7, 1);
+    p.rect(cap, right ? 6 : 3, 5, right ? 6 : 7, 1);
   }
   if (look.longHair && side != Facing.right) {
     p.rect(hair, 2, 9, 1, 3);

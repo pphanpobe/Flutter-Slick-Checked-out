@@ -258,7 +258,7 @@ class _PickerScreenState extends State<PickerScreen> {
         padding: WidgetStatePropertyAll(EdgeInsets.all(3)),
       ),
       menuChildren: [
-        for (final zone in [null, ...Zone.values])
+        for (final zone in [null, ...Zone.habitats])
           MenuItemButton(
             onPressed: () => setState(() => _zone = zone),
             style: MenuItemButton.styleFrom(

@@ -6,6 +6,7 @@ import 'screens/book_screen.dart';
 import 'screens/day_screen.dart';
 import 'screens/globe_screen.dart';
 import 'screens/lab_screen.dart';
+import 'screens/staff_screen.dart';
 import 'screens/zoo_screen.dart';
 import 'theme.dart';
 import 'zoo/icons.dart';
@@ -46,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
     (PixIcon.globe, 'ออกจับ'),
     (PixIcon.flask, 'รวมร่าง'),
     (PixIcon.book, 'สมุดสัตว์'),
+    (PixIcon.team, 'พนักงาน'),
     (PixIcon.chart, 'สรุปวัน'),
   ];
 
@@ -89,11 +91,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      ZooScreen(park: _park, state: widget.state, onCloseDay: () => _open(4)),
+      ZooScreen(park: _park, state: widget.state, onCloseDay: () => _open(5)),
       GlobeScreen(state: widget.state),
       LabScreen(state: widget.state),
       BookScreen(state: widget.state),
-      DayScreen(park: _park, state: widget.state, onNextDay: () => _open(0)),
+      StaffScreen(park: _park, onVisit: () => _open(0)),
+      DayScreen(park: _park, state: widget.state, onShowZoo: () => _open(0), onShowStaff: () => _open(4)),
     ];
     return Scaffold(
       backgroundColor: dusk,
@@ -132,7 +135,7 @@ class _HomeShellState extends State<HomeShell> {
                             PixImage.icon(icon),
                             const SizedBox(height: 4),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(label,
