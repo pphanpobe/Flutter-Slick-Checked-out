@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../creature.dart';
+import 'opinions.dart';
 import 'zoo.dart';
 
 /// Size of one zone page in zoo pixels, and where things stand on it.
@@ -10,6 +12,12 @@ const penHeight = 54;
 const _rowHeight = 75;
 const _centre = pageWidth / 2;
 
+/// How many people fit in front of a pen.
+const viewingSpots = 4;
+
+/// How many it takes to hide the animals from a child.
+const crowdOf = 3;
+
 int penLeft(int index) => index.isOdd ? 108 : 4;
 int penTop(int index) => _rowHeight * (index ~/ 2);
 
@@ -19,10 +27,11 @@ double pathY(int row) => penHeight + 19.0 + _rowHeight * row;
 enum Facing { front, back, left, right }
 
 class Visitor {
-  Visitor(this.id, this.look, this.x, this.y, this.row, this.lane, this.speed, this.wants);
+  Visitor(this.id, this.look, this.taste, this.x, this.y, this.row, this.lane, this.speed, this.wants);
 
   final int id;
   final VisitorLook look;
+  final Taste taste;
   double x;
   double y;
 
@@ -44,9 +53,13 @@ class Visitor {
   bool leaving = false;
   Facing facing = Facing.back;
 
-  /// Thought shown over their head while [moodTime] lasts.
-  Mood? mood;
+  /// What they made of the last pen, shown over their head while [moodTime]
+  /// lasts.
+  Verdict? verdict;
   double moodTime = 0;
+
+  /// The animal they are looking at or on their way to.
+  Creature? get target => pen?.animal;
 }
 
 /// Indexes into the painter's palettes.
@@ -130,7 +143,7 @@ class Crowd {
     for (final pen in zoo.pensIn(zone)) {
       if (pen.animal != null) {
         for (final s in strollersIn(pen)) {
-          s.step(dt, _random, asleep: zoo.asleep);
+          s.step(dt, _random, asleep: pen.sleepsAt(zoo.hour));
         }
       }
     }
@@ -148,13 +161,29 @@ class Crowd {
     pops.removeWhere((p) => p.age > 1.2);
   }
 
+  /// Who stands at ([x], [y]) on the page, with some room for a finger; their
+  /// bubble counts too.
+  Visitor? visitorAt(double x, double y) {
+    Visitor? found;
+    var nearest = double.infinity;
+    for (final v in visitors) {
+      final top = v.y - (v.moodTime > 0 ? 40 : 26);
+      if ((x - v.x).abs() > 10 || y < top || y > v.y + 5) continue;
+      final far = (x - v.x).abs();
+      if (far < nearest) (found, nearest) = (v, far);
+    }
+    return found;
+  }
+
   void _enter() {
     final lane = _random.nextBool() ? -5.0 : 5.0;
     final side = _random.nextDouble() < .45;
     final row = side ? _random.nextInt(4) : -1;
+    final look = VisitorLook(_random);
     final v = Visitor(
         ++_count,
-        VisitorLook(_random),
+        look,
+        Taste.random(_random, [for (final p in zoo.pensIn(zone)) ?p.animal], child: look.child),
         side ? (_random.nextBool() ? -8 : pageWidth + 8) : _centre + lane,
         side ? pathY(row) : pageHeight + 24,
         row,
@@ -164,21 +193,22 @@ class Crowd {
     if (_choose(v)) visitors.add(v);
   }
 
-  /// Sends [v] to a pen, better ones more often. Returns false if every
-  /// viewing spot is taken.
+  /// Sends [v] to a pen: better ones more often, and most of all to an animal
+  /// they came for. Returns false if every viewing spot is taken.
   bool _choose(Visitor v) {
     final open = zoo.pensIn(zone).where((p) => p.animal != null && p != v._last).toList();
     if (open.isEmpty) return false;
-    var r = _random.nextDouble() * open.fold(0, (sum, p) => sum + 1 + p.hearts);
+    int pull(Pen p) => (1 + p.hearts) * (v.taste.longsFor(p.animal!) ? 4 : 1);
+    var r = _random.nextDouble() * open.fold(0, (sum, p) => sum + pull(p));
     var pen = open.last;
     for (final p in open) {
-      if ((r -= 1 + p.hearts) <= 0) {
+      if ((r -= pull(p)) <= 0) {
         pen = p;
         break;
       }
     }
     final taken = {for (final u in visitors) if (u != v && u.pen == pen) u.slot};
-    final free = [for (var i = 0; i < 4; i++) if (!taken.contains(i)) i];
+    final free = [for (var i = 0; i < viewingSpots; i++) if (!taken.contains(i)) i];
     if (free.isEmpty) return false;
     v
       ..pen = pen
@@ -210,7 +240,7 @@ class Crowd {
       v
         ..facing = Facing.back
         ..wait = 3.4 + _random.nextDouble() * 2.5
-        ..mood = null;
+        ..verdict = null;
     } else if (dx.abs() > .01) {
       v.x += dx.sign * min(reach, dx.abs());
       v.facing = dx > 0 ? Facing.right : Facing.left;
@@ -222,25 +252,25 @@ class Crowd {
 
   void _watch(Visitor v, double dt) {
     v.wait -= dt;
-    if (v.mood == null && v.wait < 3) _judge(v);
+    if (v.verdict == null && v.wait < 3) _judge(v);
     if (v.wait > 0) return;
     if (++v.seen < v.wants && zoo.isOpen && _choose(v)) return;
     _leave(v);
   }
 
   void _judge(Visitor v) {
-    final hearts = v.pen!.hearts;
-    if (hearts == 0) {
+    final pen = v.pen!;
+    if (pen.animal == null) {
       v.wait = 0; // the animal was moved away
       return;
     }
-    final r = _random.nextDouble() * 5;
-    final mood = r < hearts - .3 ? Mood.love : (r < hearts + 1.1 ? Mood.okay : Mood.dislike);
+    final watching = visitors.where((u) => u.pen == pen && u.route.isEmpty).length;
+    final verdict = Verdict(pen, v.taste, zoo.hour, _random, crowded: watching >= crowdOf);
     v
-      ..mood = mood
-      ..moodTime = 2.4;
-    if (mood.coins > 0) pops.add(CoinPop(v.x, v.y - 30, mood.coins));
-    zoo.visit(mood);
+      ..verdict = verdict
+      ..moodTime = 3;
+    if (verdict.mood.coins > 0) pops.add(CoinPop(v.x, v.y - 30, verdict.mood.coins));
+    zoo.visit(verdict.mood, pen: pen, said: verdict.said);
   }
 
   void _leave(Visitor v) {

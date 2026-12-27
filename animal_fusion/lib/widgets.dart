@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'creature.dart';
 import 'creature_view.dart';
 import 'zoo/pixel_ui.dart';
+import 'zoo/zoo.dart';
 
 class CreatureTile extends StatelessWidget {
   const CreatureTile({super.key, required this.creature, this.onTap, this.locked = false});
@@ -64,7 +65,7 @@ class CreatureFacts extends StatelessWidget {
       );
 }
 
-Future<void> showCreatureSheet(BuildContext context, Creature creature) => showModalBottomSheet<void>(
+Future<void> showCreatureSheet(BuildContext context, Creature creature, Zoo zoo) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(
@@ -78,7 +79,7 @@ Future<void> showCreatureSheet(BuildContext context, Creature creature) => showM
               const SizedBox(height: 6),
               CreatureFacts(creature),
               const SizedBox(height: 10),
-              FactSheet(creature),
+              FactSheet(creature, zoo: zoo),
             ],
           ),
         ),

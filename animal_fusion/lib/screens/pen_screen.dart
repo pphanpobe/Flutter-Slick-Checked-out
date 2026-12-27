@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../game_state.dart';
 import '../theme.dart';
 import '../zoo/icons.dart';
+import '../zoo/opinions.dart';
 import '../zoo/park.dart';
 import '../zoo/pix_cache.dart';
 import '../zoo/pixel_ui.dart';
+import '../zoo/traits.dart';
 import '../zoo/zoo.dart';
 import 'picker_screen.dart';
 
@@ -187,19 +189,21 @@ class _PenScreenState extends State<PenScreen> {
             children: [Text(animal.name, style: text.headlineSmall), Hearts(_pen.hearts, scale: 3)],
           ),
           const SizedBox(height: 4),
-          for (final r in _pen.reasonsFor(animal))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  SizedBox(width: 26, child: Align(alignment: Alignment.centerLeft, child: PixImage.icon(r.met ? PixIcon.yes : PixIcon.no, scale: 1.8))),
-                  Expanded(
-                      child: Text(r.text, style: text.bodyMedium!.copyWith(color: r.met ? dusk : const Color(0xFFA02A49)))),
-                  Text(r.met ? '+${r.hearts}' : '0',
-                      style: text.titleMedium!.copyWith(color: r.met ? const Color(0xFF2F7A42) : quiet)),
-                ],
+          for (final o in _pen.opinionsOn(animal)..sort((a, b) => a.points.compareTo(b.points)))
+            OpinionRow(o, showPoints: true),
+          if (_pen.hearts < 5)
+            for (final hint in _pen.hintsFor(animal))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(PixIcon.plus, scale: 1.6))),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(hint, style: text.bodyMedium!.copyWith(color: quiet))),
+                  ],
+                ),
               ),
-            ),
           heading('โซน${_pen.zone.label}', 'แตะภาพเพื่อย้ายโซน'),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -280,7 +284,9 @@ class _PenScreenState extends State<PenScreen> {
               TextSpan(text: '  $refusal', style: text.bodyMedium!.copyWith(color: const Color(0xFFA02A49), fontWeight: FontWeight.w700))
             else
               TextSpan(
-                  text: _pen.decor.difference(items).isEmpty ? '  ชิ้นละ $decorPrice เหรียญ' : '  ของที่เอาออกไม่ได้เงินคืน',
+                  text: _pen.decor.difference(items).isNotEmpty
+                      ? '  ของที่เอาออกไม่ได้เงินคืน'
+                      : '  ชิ้นละ $decorPrice เหรียญ${_pen.animal == null ? '' : ' (หัวใจ = ชอบ)'}',
                   style: text.bodySmall!.copyWith(color: quiet)),
           ])),
         ),
@@ -353,6 +359,11 @@ class _PenScreenState extends State<PenScreen> {
                 ],
               ),
               if (chosen) Positioned(right: 3, top: 3, child: PixImage.icon(PixIcon.yes, scale: 1.8)),
+              if (_pen.animal?.likes(d) ?? false)
+                Positioned(
+                    left: 3,
+                    top: 3,
+                    child: Semantics(label: 'สัตว์ชอบ', child: PixImage.icon(PixIcon.heart, scale: 1.8))),
             ],
           ),
         ),

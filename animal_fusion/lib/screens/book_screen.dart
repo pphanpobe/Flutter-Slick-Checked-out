@@ -38,7 +38,7 @@ class BookScreen extends StatelessWidget {
             sliver: SliverToBoxAdapter(child: Text('ลองรวมร่างสัตว์สองตัว ตัวใหม่จะมาอยู่ตรงนี้', style: text.bodyMedium)),
           )
         else
-          grid(hybrids.length, (i) => CreatureTile(creature: hybrids[i], onTap: () => showCreatureSheet(context, hybrids[i]))),
+          grid(hybrids.length, (i) => CreatureTile(creature: hybrids[i], onTap: () => showCreatureSheet(context, hybrids[i], state.zoo))),
         for (final region in Region.values) ...[
           heading(regionInfo[region]!.name, '${state.caughtIn(region)}/${_of(region).length}'),
           grid(_of(region).length, (i) {
@@ -46,7 +46,7 @@ class BookScreen extends StatelessWidget {
             final creature = Creature.pure(species);
             final known = state.hasCaught(species);
             return CreatureTile(
-                creature: creature, locked: !known, onTap: known ? () => showCreatureSheet(context, creature) : null);
+                creature: creature, locked: !known, onTap: known ? () => showCreatureSheet(context, creature, state.zoo) : null);
           }),
         ],
         const SliverPadding(padding: EdgeInsets.only(bottom: 24)),

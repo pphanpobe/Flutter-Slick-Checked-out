@@ -6,6 +6,8 @@ import 'package:animal_fusion/game_state.dart';
 import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
 import 'package:animal_fusion/species.dart';
+import 'package:animal_fusion/zoo/opinions.dart';
+import 'package:animal_fusion/zoo/park.dart';
 import 'package:animal_fusion/zoo/pixel_ui.dart';
 import 'package:animal_fusion/zoo/zoo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,6 +72,13 @@ void main() {
     await tester.tap(find.bySemanticsLabel('วัว ${pen.hearts} หัวใจ'));
     await settle();
     expect(find.textContaining(factsById['cow']!.food), findsOneWidget);
+    // Having read about it, the player can put up a sign.
+    final before = pen.hearts;
+    await tester.ensureVisible(find.text('อ่านจบแล้ว ขึ้นป้ายให้คนดู'));
+    await tester.tap(find.text('อ่านจบแล้ว ขึ้นป้ายให้คนดู'));
+    await settle();
+    expect(find.text('มีป้ายความรู้ที่คอกแล้ว คนดูชอบ'), findsOneWidget);
+    expect(pen.hearts, before + 1);
     await tester.tap(find.text('จัดคอก'));
     await settle();
     // Visitors go on paying in the meantime.
@@ -144,6 +153,45 @@ void main() {
     expect(find.text('ประตูเปิด 8 โมงเช้า'), findsNothing);
   });
 
+  testWidgets('a visitor tells what they think and leads to the pen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await GameState.load();
+    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await tester.tap(find.bySemanticsLabel('โซน${Zone.jungle.label}'));
+    ZonePainter page() => [
+          for (final p in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+            if (p.painter case final ZonePainter z when z.zone == Zone.jungle) z,
+        ].single;
+    // The tiger has only a tree, so sooner or later somebody complains.
+    var found = false;
+    for (var i = 0; i < 3000 && !found; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (i < 10) continue;
+      final crowd = page().park.crowds[Zone.jungle]!;
+      for (final v in crowd.visitors) {
+        if (v.moodTime <= 1 || v.verdict!.said.every((o) => o.good) || crowd.visitorAt(v.x, v.y - 12) != v) continue;
+        final fit = page().fit;
+        final corner = tester.getTopLeft(find.byWidgetPredicate((w) => w is CustomPaint && w.painter == page()));
+        await tester.tapAt(corner + Offset((fit.left + v.x) * fit.scale, (fit.top + v.y - 12) * fit.scale));
+        await tester.pump(const Duration(milliseconds: 400));
+        for (final o in v.verdict!.said) {
+          expect(find.textContaining(o.text), findsWidgets);
+        }
+        found = true;
+        break;
+      }
+    }
+    expect(found, isTrue);
+    await tester.tap(find.text('ไปแก้คอก'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('‹ สวน'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('three misses let the animal flee, a hit catches it', (tester) async {
     final state = await GameState.load();
     await tester.pumpWidget(MaterialApp(home: CatchScreen(animal: speciesById['penguin']!, state: state, random: _Fixed(.999))));
@@ -208,6 +256,13 @@ void main() {
     await settle();
     await tester.tap(find.text('‹ สวน'));
     await settle();
+    final zoo = state.zoo, pen = zoo.filled.first;
+    zoo.visit(Mood.dislike, pen: pen, said: const [
+      Opinion(Topic.afraid, false),
+      Opinion(Topic.fierce, false),
+      Opinion(Topic.scared, false),
+      Opinion(Topic.nightLife, true),
+    ]);
     for (final tab in ['สรุปวัน', 'รวมร่าง', 'สมุดสัตว์']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();

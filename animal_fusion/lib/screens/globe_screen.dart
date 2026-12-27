@@ -174,6 +174,7 @@ class GlobeScreenState extends State<GlobeScreen> with SingleTickerProviderState
   Future<void> _meet(Species s) async {
     final country = homes[s.id]!.country, state = widget.state, known = state.hasCaught(s);
     final go = await showAnimalCard(context, Creature.pure(s),
+        zoo: known ? state.zoo : null,
         note: known ? 'อยู่ที่${country.label} จับแล้ว' : 'อยู่ที่${country.label}', action: known ? null : 'ไปจับ');
     if (!go || !mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CatchScreen(animal: s, state: state)));

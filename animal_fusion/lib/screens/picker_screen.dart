@@ -7,6 +7,7 @@ import '../game_state.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../zoo/icons.dart';
+import '../zoo/opinions.dart';
 import '../zoo/park.dart';
 import '../zoo/pix_cache.dart';
 import '../zoo/pixel_ui.dart';
@@ -346,7 +347,7 @@ class _PickerScreenState extends State<PickerScreen> {
             children: [
               Expanded(
                   child: OutlinedButton(
-                      onPressed: () => showAnimalCard(context, c, hearts: _pen.heartsFor(c)), child: const Text('ดูภาพ'))),
+                      onPressed: () => showAnimalCard(context, c, zoo: widget.park.zoo, hearts: () => _pen.heartsFor(c)), child: const Text('ดูภาพ'))),
               const SizedBox(width: 10),
               Expanded(child: FilledButton(onPressed: () => _place(c), child: const Text('วางลง'))),
             ],

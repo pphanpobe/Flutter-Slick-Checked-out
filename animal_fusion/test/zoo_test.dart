@@ -7,7 +7,9 @@ import 'package:animal_fusion/species.dart';
 import 'package:animal_fusion/zoo/crowd.dart';
 import 'package:animal_fusion/zoo/daylight.dart';
 import 'package:animal_fusion/zoo/looks.dart';
+import 'package:animal_fusion/zoo/opinions.dart';
 import 'package:animal_fusion/zoo/scenery.dart';
+import 'package:animal_fusion/zoo/traits.dart';
 import 'package:animal_fusion/zoo/zoo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,24 +42,184 @@ void main() {
     }
   });
 
-  test('hearts reward zone, decoration and rare animals', () async {
+  /// What anybody could say about [c] in [pen]; the dislikes in capitals.
+  Set<Object> said(Pen pen, [Creature? c]) =>
+      {for (final o in pen.opinionsOn(c ?? pen.animal!)) o.good ? o.topic : (o.topic, 'BAD')};
+  Object bad(Topic t) => (t, 'BAD');
+
+  test('hearts follow the zone, the decoration and the neighbours', () async {
     final state = await GameState.load(), zoo = state.zoo;
-    final farm = zoo.pensIn(Zone.farm).last..locked = false;
-    zoo.place(farm, pure('lion'));
-    final before = farm.hearts;
-    farm.decor.addAll([Decor.tree, Decor.toy]);
-    expect(farm.hearts, before + 1);
-    final sav = zoo.pensIn(Zone.savanna).last
-      ..locked = false
-      ..decor.addAll([Decor.tree, Decor.toy]);
-    zoo.place(sav, pure('lion'));
+    final farm = zoo.pensIn(Zone.farm)[6]..locked = false, sav = zoo.pensIn(Zone.savanna)[6]..locked = false;
+    zoo.place(farm, pure('zebra'));
+    expect(said(farm), {bad(Topic.zone), bad(Topic.bare)});
+    expect(farm.hearts, 1);
+    farm.decor.addAll([Decor.statue, Decor.toy]);
+    expect(said(farm), {bad(Topic.zone)});
+    farm.decor.add(Decor.flowers);
+    expect(said(farm), {bad(Topic.zone), Topic.gear});
+
+    zoo.place(sav, pure('zebra'));
     expect(farm.animal, isNull, reason: 'an animal is in one pen at a time');
-    expect(sav.hearts, before + 3);
-    // A hybrid is at home in the zones of both parents and always special.
+    sav.decor.addAll([Decor.flowers, Decor.log]);
+    expect(said(sav), {Topic.zone, Topic.gear});
+    expect(sav.hearts, 3);
+    final next = zoo.pensIn(Zone.savanna)[7]..locked = false;
+    expect((sav.neighbour, next.neighbour), (next, sav));
+    zoo.place(next, pure('giraffe'));
+    expect(said(sav), contains(Topic.kin));
+    expect(sav.hearts, 4);
+    next.decor.addAll([Decor.flowers, Decor.log, Decor.tree]);
+    expect(said(sav), contains(bad(Topic.copycat)));
+    zoo.place(next, pure('lion'));
+    expect(said(sav), contains(bad(Topic.scared)));
+    expect(said(next), isNot(contains(bad(Topic.scared))), reason: 'the lion does not mind');
+
+    // A hybrid is at home in the zones of both parents.
     final hybrid = state.book.fuse(speciesById['lion']!, speciesById['cow']!)!;
     expect(hybrid.homes, containsAll([Zone.savanna, Zone.farm]));
-    expect(sav.heartsFor(hybrid), 5);
-    expect(farm.heartsFor(hybrid), 5);
+    expect(said(farm, hybrid), containsAll([Topic.zone, Topic.novel]));
+  });
+
+  test('what never changes gets boring, and a hybrid is news for a while', () async {
+    final state = await GameState.load(), zoo = state.zoo..coins = 1000;
+    final pen = zoo.freePen(Zone.savanna)!, hybrid = state.book.fuse(speciesById['zebra']!, speciesById['giraffe']!)!;
+    zoo.place(pen, hybrid);
+    expect(said(pen), contains(Topic.novel));
+    for (var i = 1; i < staleAfter; i++) {
+      zoo.nextDay();
+    }
+    expect(said(pen), isNot(contains(Topic.novel)));
+    expect(said(pen), isNot(contains(bad(Topic.seenOften))));
+    zoo.nextDay();
+    expect(said(pen), contains(bad(Topic.seenOften)));
+    // Out and in again fools nobody, a restart changes nothing, new things do.
+    zoo.remove(pen);
+    zoo.place(pen, hybrid);
+    expect(said(pen), contains(bad(Topic.seenOften)));
+    expect(said((await GameState.load()).zoo.penOf(hybrid)!), contains(bad(Topic.seenOften)));
+    expect(zoo.decorate(pen, {Decor.flowers}), isTrue);
+    expect(said(pen), isNot(contains(bad(Topic.seenOften))));
+    expect(said(pen), isNot(contains(Topic.novel)));
+  });
+
+  test('night animals sleep by day unless they have somewhere dark', () async {
+    final zoo = (await GameState.load()).zoo, pen = zoo.pensIn(Zone.forest)[4]..locked = false;
+    zoo.place(pen, pure('owl'));
+    expect([for (final h in [9.0, 15.9, 16.0, 20.0]) pen.sleepsAt(h)], [true, true, false, false]);
+    const taste = Taste();
+    Set<Topic> at(double hour) => {for (final o in taste.thoughtsOn(pen, hour)) o.topic};
+    expect(at(10), contains(Topic.asleep));
+    expect(at(17), contains(Topic.nightLife));
+    expect(at(17), isNot(contains(Topic.asleep)));
+    pen.decor.add(Decor.house);
+    expect(at(10), isNot(contains(Topic.asleep)));
+    expect(pen.sleepsAt(10), isFalse);
+    zoo.place(pen, pure('deer'));
+    expect([for (final h in [9.0, 18.9, 19.0]) pen.sleepsAt(h)], [false, false, true]);
+  });
+
+  test('visitors differ in what they like, fear and come for', () async {
+    final zoo = (await GameState.load()).zoo;
+    Pen show(Zone zone, String id, [Set<Decor> decor = const {}]) {
+      final pen = zoo.pensIn(zone)[4]..locked = false;
+      zoo.place(pen, pure(id));
+      pen.decor
+        ..clear()
+        ..addAll(decor);
+      return pen;
+    }
+
+    Set<Object> of(Taste taste, Pen pen, {double hour = 9, bool crowded = false}) =>
+        {for (final o in taste.thoughtsOn(pen, hour, crowded: crowded)) o.good ? o.topic : (o.topic, 'BAD')};
+    const child = Taste(child: true), adult = Taste(), hero = Taste(brave: true);
+
+    var pen = show(Zone.savanna, 'lion');
+    expect(of(child, pen), contains(bad(Topic.fierce)));
+    expect(of(hero, pen), contains(Topic.fierce));
+    expect(of(adult, pen).intersection({Topic.fierce, bad(Topic.fierce)}), isEmpty);
+    expect(of(const Taste(nation: Nation.england), pen), contains(Topic.homeland));
+    expect(of(const Taste(favourite: Family.cat), pen), contains(Topic.favourite));
+    pen = show(Zone.savanna, 'lion', {Decor.toy});
+    expect(of(child, pen), isNot(contains(bad(Topic.fierce))), reason: 'a ball makes it look friendly');
+
+    pen = show(Zone.forest, 'squirrel');
+    expect(of(child, pen), contains(Topic.cute));
+    expect(of(adult, pen), isNot(contains(Topic.cute)));
+    expect(of(child, pen, crowded: true), contains(bad(Topic.crowded)));
+    expect(of(adult, pen, crowded: true), isNot(contains(bad(Topic.crowded))));
+
+    pen = show(Zone.jungle, 'cobra');
+    const timid = Taste(fear: Fear.snakes);
+    expect(of(timid, pen), contains(bad(Topic.afraid)));
+    expect(Verdict(pen, timid, 9, Random(1)).mood, isNot(Mood.love));
+    zoo.read(speciesById['cobra']!);
+    expect(of(timid, pen), isNot(contains(bad(Topic.afraid))), reason: 'the sign explains it');
+    expect(of(timid, pen), contains(Topic.learned));
+
+    pen = show(Zone.forest, 'wolf');
+    expect(of(adult, pen, hour: 12), contains(bad(Topic.hot)));
+    expect(of(adult, pen, hour: 16), isNot(contains(bad(Topic.hot))));
+    expect(of(adult, show(Zone.forest, 'wolf', {Decor.tree}), hour: 12), isNot(contains(bad(Topic.hot))));
+
+    pen = show(Zone.jungle, 'chimp', {Decor.swing});
+    expect(of(adult, pen), contains(Topic.clever));
+    expect(pen.performs, isTrue);
+    expect(of(adult, show(Zone.jungle, 'tiger')), contains(Topic.rare));
+  });
+
+  test('every topic has words, and every dislike a way out', () {
+    for (final t in Topic.values) {
+      expect(t.like ?? t.dislike, isNotNull);
+      expect(t.fix != null, t.dislike != null, reason: t.name);
+    }
+    expect(Topic.values.length, 20);
+  });
+
+  test('every animal can earn five hearts and has a decoration it likes', () async {
+    final zoo = (await GameState.load()).zoo;
+    for (final s in allSpecies) {
+      final c = Creature.pure(s), pen = zoo.pensIn(c.homes.first)[4], liked = Decor.values.where(c.likes).toList();
+      expect(liked.length, greaterThan(1), reason: s.id);
+      expect(Family.of(s), isNotNull);
+      final toys = liked.where(playthings.contains), den = liked.where(dens.contains);
+      zoo.read(s);
+      pen
+        ..decor.clear()
+        ..decor.addAll({liked.first, ...toys.take(1), ...den.take(1), Decor.tent}.take(maxDecor));
+      final kin = allSpecies.where((o) => o != s && Family.of(o) == Family.of(s) && Creature.pure(o).fits(pen.zone));
+      pen.neighbour!.animal = Creature.pure(kin.first);
+      expect(pen.heartsFor(c), 5, reason: '${s.id}: ${said(pen, c)}');
+    }
+    for (final d in Decor.values) {
+      expect(allSpecies.where((s) => Creature.pure(s).likes(d)), isNotEmpty, reason: d.name);
+    }
+    for (final n in Nation.values) {
+      expect(allSpecies.where((s) => n.of(Creature.pure(s))), isNotEmpty, reason: n.label);
+      expect(paintFlag(n).width, 12);
+    }
+    for (final f in Fear.values) {
+      expect(allSpecies.where((s) => f.of(Creature.pure(s))), isNotEmpty, reason: f.label);
+    }
+  });
+
+  test('praise and complaints are counted, kept and cleared at night', () async {
+    final state = await GameState.load(), zoo = state.zoo, park = {for (final z in Zone.values) z: Crowd(zoo, z, Random(3))};
+    while (!zoo.closingTime) {
+      zoo.pass(.1);
+      for (final c in park.values) {
+        c.step(.1);
+      }
+    }
+    expect(zoo.topPraise, isNotEmpty);
+    // Everybody starts with a single tree.
+    expect(zoo.worstComplaints.map((c) => c.topic), contains(Topic.bare));
+    expect(zoo.worstComplaints.first.pen.animal, isNotNull);
+    zoo.save();
+    final again = (await GameState.load()).zoo;
+    expect(again.praise, zoo.praise);
+    expect([for (final c in again.worstComplaints) (c.topic, c.count)], [for (final c in zoo.worstComplaints) (c.topic, c.count)]);
+    zoo.nextDay();
+    expect((zoo.praise.length, zoo.complaints.length), (0, 0));
   });
 
   test('swimmers stay at the lake', () async {
@@ -175,9 +337,9 @@ void main() {
     zoo.pass(90);
     expect(zoo.timeOfDay, '13:00');
     zoo.pass(90);
-    expect((zoo.timeOfDay, zoo.closingTime, zoo.asleep), ('18:00', true, false));
+    expect((zoo.timeOfDay, zoo.closingTime, zoo.filled.any((p) => p.sleepsAt(zoo.hour))), ('18:00', true, false));
     zoo.pass(500);
-    expect((zoo.timeOfDay, zoo.asleep), ('20:00', true));
+    expect((zoo.timeOfDay, zoo.filled.every((p) => p.sleepsAt(zoo.hour))), ('20:00', true));
     zoo.save();
     expect((await GameState.load()).zoo.timeOfDay, '20:00');
   });

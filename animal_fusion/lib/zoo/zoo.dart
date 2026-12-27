@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../creature.dart';
 import '../species.dart';
+import 'opinions.dart';
+import 'traits.dart';
 
 /// The zones of the zoo, in the order they are swiped through.
 enum Zone {
@@ -112,22 +114,14 @@ extension ZooCreature on Creature {
   /// Lives in water and can only be placed at the lake.
   bool get isSea => _seaAnimals.contains(shape.id);
 
-  /// People come from far away to see hybrids and rare animals.
-  bool get isRare => !isPure || shape.rarity >= 3;
-
   bool fits(Zone zone) => !isSea || zone == Zone.lake;
 }
 
-/// One reason a pen earns hearts or misses them.
-class Reason {
-  const Reason(this.met, this.hearts, this.text);
-  final bool met;
-  final int hearts;
-  final String text;
-}
-
 class Pen {
-  Pen(this.zone, this.index, {this.locked = false});
+  Pen(this.zone, this.index, {this.locked = false, this.zoo});
+
+  /// The zoo it is part of.
+  final Zoo? zoo;
 
   final Zone zone;
 
@@ -135,6 +129,11 @@ class Pen {
   final int index;
   bool locked;
   Creature? animal;
+
+  /// Who has been living here last, and the day on which it became worth
+  /// another look: when the animal or its things changed.
+  Creature? _lodger;
+  int _since = 1;
 
   /// In the order they were put in, at most [maxDecor].
   final Set<Decor> decor = {};
@@ -146,20 +145,23 @@ class Pen {
 
   int get price => penPrices[index];
 
-  List<Reason> reasonsFor(Creature c) => [
-        c.homes.contains(zone)
-            ? const Reason(true, 2, 'อยู่ถูกโซน')
-            : Reason(false, 2, 'ผิดโซน ชอบอยู่${c.homes.map((z) => z.label).join('หรือ')}'),
-        decor.length >= 2
-            ? const Reason(true, 1, 'มีของแต่งพอแล้ว')
-            : const Reason(false, 1, 'คอกโล่งไป ใส่ของแต่งให้ถึง 2 อย่าง'),
-        c.isRare
-            ? Reason(true, 1, c.isPure ? 'เป็นสัตว์หายาก' : 'เป็นลูกผสม คนอยากเห็น')
-            : const Reason(false, 1, 'เป็นสัตว์ที่คนเห็นบ่อย'),
-      ];
+  /// The pen across the path in the same row.
+  Pen? get neighbour => zoo?.pensIn(zone)[index ^ 1];
 
-  /// 1 to 5 hearts.
-  int heartsFor(Creature c) => 1 + reasonsFor(c).fold(0, (sum, r) => sum + (r.met ? r.hearts : 0));
+  /// Days [c] has been here with nothing new to see.
+  int daysHere(Creature c) => zoo == null || c != _lodger ? 0 : zoo!.day - _since;
+
+  /// Whether [c] would sleep here while the zoo is open.
+  bool napsByDay(Creature c) => c.isNocturnal && !decor.any(dens.contains);
+
+  bool sleepsAt(double hour) => switch (animal) {
+        null => false,
+        final c when c.isNocturnal => napsByDay(c) && hour < wakingHour,
+        _ => hour >= bedtime,
+      };
+
+  /// Shows off with its toys.
+  bool get performs => animal != null && animal!.isClever && decor.any(playthings.contains);
 
   /// 0 when the pen is empty.
   int get hearts => animal == null ? 0 : heartsFor(animal!);
@@ -169,17 +171,23 @@ const pensPerZone = 8;
 const decorPrice = 40;
 const maxDecor = 3;
 
+/// Days after which people have seen enough of a pen where nothing changes.
+const staleAfter = 5;
+
+/// Days for which a hybrid is news.
+const novelFor = 3;
+
+/// When night animals get up and when the others go to sleep.
+const wakingHour = 16.0;
+const bedtime = 19.0;
+
 /// Cost of opening each pen of a zone; the first two are free.
 const penPrices = [0, 0, 150, 300, 600, 1000, 1600, 2400];
 
 /// The park: pens, money and the current day. Saved after each change the
 /// player makes and now and then while visitors pay.
 class Zoo extends ChangeNotifier {
-  Zoo._(this._prefs, this._decode)
-      : pens = [
-          for (final zone in Zone.values)
-            for (var i = 0; i < pensPerZone; i++) Pen(zone, i, locked: penPrices[i] > 0),
-        ];
+  Zoo._(this._prefs, this._decode);
 
   /// Loads the saved zoo, or opens a new one with [starters] in it.
   static Zoo load(SharedPreferences prefs, Creature? Function(String id) decode, Iterable<Creature> starters) {
@@ -205,13 +213,28 @@ class Zoo extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   final Creature? Function(String id) _decode;
-  final List<Pen> pens;
+  late final List<Pen> pens = [
+    for (final zone in Zone.values)
+      for (var i = 0; i < pensPerZone; i++) Pen(zone, i, locked: penPrices[i] > 0, zoo: this),
+  ];
   int coins = 200;
   int day = 1;
 
   /// Seconds since the gates opened today; below zero before that.
   double clock = 0;
   final moods = {for (final m in Mood.values) m: 0};
+
+  /// How often visitors praised something today.
+  final praise = <Topic, int>{};
+
+  /// How often they complained about something today, for each pen.
+  final complaints = <(Topic, Pen), int>{};
+
+  /// Species the player has read about; their pens get a sign.
+  final _read = <String>{};
+
+  /// The day on which each hybrid was first shown.
+  final _debut = <String, int>{};
 
   /// Whether visitors may come in.
   bool get isOpen => clock >= 0 && clock < dayLength;
@@ -223,9 +246,6 @@ class Zoo extends ChangeNotifier {
   double get hour => openHour + clock / _hourLength;
 
   bool get isDark => hour >= 18.5;
-
-  /// The animals have gone to sleep.
-  bool get asleep => hour >= 19;
 
   /// Time of day as shown on the zoo's clock, which moves on in tens.
   String get timeOfDay {
@@ -242,6 +262,33 @@ class Zoo extends ChangeNotifier {
   List<Pen> pensIn(Zone zone) => pens.sublist(zone.index * pensPerZone, (zone.index + 1) * pensPerZone);
 
   Iterable<Pen> get filled => pens.where((p) => p.animal != null);
+
+  /// Whether visitors have hardly had time to see this hybrid yet.
+  bool isNovel(Creature c) => !c.isPure && day - (_debut[c.id] ?? day) < novelFor;
+
+  bool hasRead(Species s) => _read.contains(s.id);
+
+  /// Whether the player knows enough about [c] to write its sign.
+  bool hasSign(Creature c) => c.parents.every(hasRead);
+
+  void read(Species s) {
+    if (_read.add(s.id)) _changed();
+  }
+
+  /// Things people complained about today, the most frequent first, each with
+  /// the pen where it was worst.
+  List<({Topic topic, Pen pen, int count})> get worstComplaints {
+    final worst = <Topic, ({Topic topic, Pen pen, int most, int count})>{};
+    for (final MapEntry(key: (topic, pen), value: n) in complaints.entries) {
+      final known = worst[topic], more = known == null || n > known.most;
+      worst[topic] =
+          (topic: topic, pen: more ? pen : known.pen, most: more ? n : known.most, count: n + (known?.count ?? 0));
+    }
+    return [for (final w in worst.values) (topic: w.topic, pen: w.pen, count: w.count)]
+      ..sort((a, b) => b.count.compareTo(a.count));
+  }
+
+  List<MapEntry<Topic, int>> get topPraise => praise.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
   Pen? penOf(Creature c) => pens.where((p) => p.animal == c).firstOrNull;
 
@@ -266,8 +313,19 @@ class Zoo extends ChangeNotifier {
   void place(Pen pen, Creature animal) {
     assert(!pen.locked && animal.fits(pen.zone));
     penOf(animal)?.animal = null;
-    pen.animal = animal;
+    _settle(pen, animal);
     _changed();
+  }
+
+  void _settle(Pen pen, Creature animal) {
+    // Taking an animal out for a moment does not make it news.
+    if (pen._lodger != animal) {
+      pen
+        .._lodger = animal
+        .._since = day;
+    }
+    pen.animal = animal;
+    if (!animal.isPure) _debut.putIfAbsent(animal.id, () => day);
   }
 
   void remove(Pen pen) {
@@ -294,6 +352,7 @@ class Zoo extends ChangeNotifier {
     final price = priceOf(pen, items), chosen = [...items];
     if (coins < price) return false;
     coins -= price;
+    if (price > 0) pen._since = day;
     pen.decor
       ..clear()
       ..addAll(chosen);
@@ -301,9 +360,16 @@ class Zoo extends ChangeNotifier {
     return true;
   }
 
-  /// A visitor has made up their mind.
-  void visit(Mood mood) {
+  /// A visitor has made up their mind about [pen].
+  void visit(Mood mood, {Pen? pen, Iterable<Opinion> said = const []}) {
     moods[mood] = moods[mood]! + 1;
+    for (final o in said) {
+      if (o.good) {
+        praise.update(o.topic, (n) => n + 1, ifAbsent: () => 1);
+      } else if (pen != null) {
+        complaints.update((o.topic, pen), (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
     coins += mood.coins;
     if (visits % 10 == 0) save();
     notifyListeners();
@@ -325,6 +391,8 @@ class Zoo extends ChangeNotifier {
     day++;
     clock = _dawn;
     moods.updateAll((_, _) => 0);
+    praise.clear();
+    complaints.clear();
     _changed();
   }
 
@@ -335,9 +403,10 @@ class Zoo extends ChangeNotifier {
 
   void _open(Iterable<Creature> starters) {
     for (final c in starters) {
-      freePen(c.homes.first)
-        ?..animal = c
-        ..decor.add(Decor.tree);
+      final pen = freePen(c.homes.first);
+      if (pen == null) continue;
+      pen.decor.add(Decor.tree);
+      _settle(pen, c);
     }
     save();
   }
@@ -349,12 +418,19 @@ class Zoo extends ChangeNotifier {
         'day': day,
         'clock': clock.round(),
         'moods': [for (final m in Mood.values) moods[m]],
+        'praise': {for (final MapEntry(:key, :value) in praise.entries) key.name: value},
+        'complaints': {
+          for (final MapEntry(key: (topic, pen), :value) in complaints.entries) '${topic.name}/${pens.indexOf(pen)}': value,
+        },
+        'read': [..._read],
+        'debut': _debut,
         'pens': [
           for (final p in pens)
             if (!p.locked)
               {
                 'at': '${p.zone.name}/${p.index}',
                 'animal': ?p.animal?.id,
+                'since': p._since,
                 'decor': [for (final d in p.decor) d.name],
               },
         ],
@@ -369,6 +445,16 @@ class Zoo extends ChangeNotifier {
       for (final (i, n) in (data['moods'] as List).indexed) {
         moods[Mood.values[i]] = n as int;
       }
+      final topics = Topic.values.asNameMap();
+      for (final MapEntry(:key, :value) in ((data['praise'] ?? {}) as Map).entries) {
+        if (topics[key] case final topic?) praise[topic] = value as int;
+      }
+      for (final MapEntry(:key, :value) in ((data['complaints'] ?? {}) as Map).entries) {
+        final [name, pen] = (key as String).split('/');
+        if (topics[name] case final topic?) complaints[(topic, pens[int.parse(pen)])] = value as int;
+      }
+      _read.addAll(((data['read'] ?? []) as List).cast<String>().where(speciesById.containsKey));
+      _debut.addAll(((data['debut'] ?? {}) as Map).cast<String, int>());
       for (final entry in (data['pens'] as List).cast<Map<String, dynamic>>()) {
         final pen = pens.where((p) => '${p.zone.name}/${p.index}' == entry['at']).firstOrNull;
         if (pen == null) continue;
@@ -376,7 +462,10 @@ class Zoo extends ChangeNotifier {
         final id = entry['animal'] as String?;
         final animal = id == null ? null : _decode(id);
         // A redrawn hybrid can change shape and stop fitting its pen.
-        if (animal != null && animal.fits(pen.zone) && penOf(animal) == null) pen.animal = animal;
+        if (animal != null && animal.fits(pen.zone) && penOf(animal) == null) {
+          _settle(pen, animal);
+          pen._since = (entry['since'] ?? day) as int;
+        }
         final known = Decor.values.asNameMap();
         pen.decor.addAll([for (final name in entry['decor'] as List) ?known[name]].take(maxDecor));
       }

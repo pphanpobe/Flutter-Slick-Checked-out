@@ -46,7 +46,29 @@ enum PixIcon {
   down('kkkkkkkkk/.kkkkkkk./..kkkkk../...kkk.../....k....'),
   plus('...kkkk.../...kttk.../...kttk.../kkkkttkkkk/kttttttttk/kttttttttk/kkkkTTkkkk/...kTTk.../...kTTk.../...kkkk...'),
   yes('........TT/.......tTT/T.....tTT./TT...tTT../.TT.tTT.../..TTTT..../...TT.....'),
-  no('dd....dd/rdd..ddr/.rddddr./..rddr../.rddddr./rdd..ddr/dd....dd');
+  no('dd....dd/rdd..ddr/.rddddr./..rddr../.rddddr./rdd..ddr/dd....dd'),
+
+  // What visitors talk about.
+  cute('..kkkkk../.kyyyyyk./kyyyyyyyk/kykyyykyk/krkyyykrk/kyykykyyk/.kyyyyyk./..kkkkk..'),
+  gem('..kkkkk../.kWcccCk./kWccccCCk/kkkkkkkkk/kcWcccCCk/.kcWcCCk./..kcWCk../...kkk...'),
+  sparkle('...G...../...G...G./..GyG.GyG/GGyWyGGG./..GyG..../...G..G../...G.GyG./......G..'),
+  bulb('..kkkkk../.kyyyygk./kyWyyyggk/kyWyyyggk/.kyyyygk./..kygkk../..kbbBk../...kkk...'),
+  fierce('kk.....kk/krkkkkkrk/krrrrrrdk/krkrrrkdk/krkkrkkdk/krrrrrrdk/.kWkWkWk./..kkkkk..'),
+  yawn('..kkkkk../.kbbbbbk./kbbbbbbbk/kkkbbbkkk/kbbbbbbbk/kbbkkkbbk/.kbkdkbk./..kkkkk..'),
+  home('....k..../...krk.../..krrrk../.krrrrrk./kkkkkkkkk/.kWWWWWk./.kWkkkWk./.kWknkWk./.kkkkkkk.'),
+  gift('.kk...kk./krrk.krrk/.krrkrrk./kkkkkkkkk/kggGrggGk/kkkkkkkkk/.kggrgGk./.kggrgGk./.kkkkkkk.'),
+  pair('kk.kk.kk.kk/knknk.kokok/knnnk.koook/kknkk.kkokk/knnnkrkoook/.kkkrrrkkk./.....r.....'),
+  bare('BB.BBB.BB/B.......B/........./B.......B/B.......B/........./B.......B/BB.BBB.BB'),
+  copy('kkkkkkk../kccccck../kckkkkkkk/kckccccck/kckccccck/kkkccccck/..kccccck/..kkkkkkk'),
+  alarm('....k..../...kgk.../...kgk.../..kgkgk../..kgkgk../.kggkggk./.kggggGk./kgggkggGk/kkkkkkkkk'),
+  dusk('..ggg..y./.gg....../ggg....y./ggg....../gggg...../.gggg..gg/..gggggg./...ggg...'),
+  zzz('.....BBBB/.......B./......B../BBBB.BBBB/..B....../.B......./BBBB.....'),
+  heat('..kkk..../..kWk.rr./..kWk..../..krk.rr./..krk..../.krrrk.r./.krwrk.../.krrrk.../..kkk....'),
+  crowd('....kkk..../...knnnk.../.kkknnnkkk./knnnkkknnnk/knnnkrknnnk/.kkkrrrkkk./kbbbkrktttk/kkkkkkkkkkk'),
+  fan('....k..../...kgk.../kkkkykkkk/kgyyyygGk/.kgyygGk./..kgggk../.kggkgGk./.kgk.kGk./.kk...kk.'),
+  flag('kk......./kkrrrrrrk/kkrrrrrrk/kkWWWWWWk/kkWWWWWWk/kkcccccck/kkkkkkkkk/kk......./kk.......'),
+  sign('kkkkkkkkk/kWWWWWWWk/kWBBBBBWk/kWWWWWWWk/kWBBBWWWk/kWWWWWWWk/kkkkkkkkk/...knk.../...knk...'),
+  ghost('..kkkkk../.kWWWWWk./kWkkWkkWk/kWkkWkkWk/kWWWWWWWk/kWWkkkWWk/kWWWWWWWk/kWkWWWkWk/.k.kkk.k.');
 
   const PixIcon(this._rows);
   final String _rows;

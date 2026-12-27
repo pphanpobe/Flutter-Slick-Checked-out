@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../game_state.dart';
 import '../music.dart';
 import '../theme.dart';
+import '../zoo/crowd.dart';
 import '../zoo/icons.dart';
 import '../zoo/park.dart';
 import '../zoo/pix_cache.dart';
@@ -10,6 +11,7 @@ import '../zoo/pixel_ui.dart';
 import '../zoo/zoo.dart';
 import 'pen_screen.dart';
 import 'picker_screen.dart';
+import 'visitor_card.dart';
 
 /// The open zoo: one page of pens per zone, swiped sideways.
 class ZooScreen extends StatefulWidget {
@@ -43,11 +45,22 @@ class _ZooScreenState extends State<ZooScreen> {
       await _offer(pen);
     } else if (animal == null) {
       await PickerScreen.open(context, widget.state, widget.park, pen);
-    } else if (await showAnimalCard(context, animal, hearts: pen.hearts, action: 'จัดคอก') && mounted) {
-      final last = await PenScreen.open(context, widget.state, widget.park, pen);
-      // Follow an animal that moved to another zone.
-      if (last != null && mounted) _pages.jumpToPage(last.zone.index);
+    } else if (await showAnimalCard(context, animal, zoo: _zoo, hearts: () => pen.hearts, action: 'จัดคอก') &&
+        mounted) {
+      await _tend(pen);
     }
+  }
+
+  Future<void> _tend(Pen pen) async {
+    final last = await PenScreen.open(context, widget.state, widget.park, pen);
+    // Follow an animal that moved to another zone.
+    if (last != null && mounted) _pages.jumpToPage(last.zone.index);
+  }
+
+  /// Hears what a visitor has to say.
+  Future<void> _ask(Visitor visitor) async {
+    final pen = await showVisitorCard(context, visitor, _zoo);
+    if (pen != null && mounted) await _tend(pen);
   }
 
   Future<void> _offer(Pen pen) async {
@@ -88,7 +101,7 @@ class _ZooScreenState extends State<ZooScreen> {
                   controller: _pages,
                   itemCount: Zone.values.length,
                   onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i], _tap),
+                  itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i], _tap, _ask),
                 ),
                 Positioned(right: 0, top: 0, child: _MusicButton(widget.state.music)),
                 Positioned(
@@ -242,11 +255,12 @@ class _Status extends StatelessWidget {
 }
 
 class _ZonePage extends StatelessWidget {
-  const _ZonePage(this.park, this.zone, this.onTap);
+  const _ZonePage(this.park, this.zone, this.onTap, this.onVisitor);
 
   final Park park;
   final Zone zone;
   final void Function(Pen) onTap;
+  final void Function(Visitor) onVisitor;
 
   @override
   Widget build(BuildContext context) {
@@ -269,11 +283,39 @@ class _ZonePage extends StatelessWidget {
                 ],
               ),
             ),
+            // People stand in front of the pens, so they come first.
+            GestureDetector(
+              onTapUp: (d) {
+                if (_visitorAt(fit, d.localPosition) case final visitor?) onVisitor(visitor);
+              },
+              child: CustomPaint(painter: _TouchArea((at) => _visitorAt(fit, at) != null)),
+            ),
           ],
         );
       },
     );
   }
+
+  Visitor? _visitorAt(PageFit fit, Offset at) {
+    final x = at.dx / fit.scale - fit.left, y = at.dy / fit.scale - fit.top;
+    return park.crowds[zone]!.visitorAt(x, y);
+  }
+}
+
+/// Lets only touches that [hits] accepts through to whoever wraps it.
+class _TouchArea extends CustomPainter {
+  const _TouchArea(this.hits);
+
+  final bool Function(Offset) hits;
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool hitTest(Offset position) => hits(position);
+
+  @override
+  bool shouldRepaint(_TouchArea old) => false;
 }
 
 /// The name board of a pen, or what an empty one is for. The whole pen is the

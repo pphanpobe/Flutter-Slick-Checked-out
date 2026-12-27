@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'crowd.dart';
 import 'pixels.dart';
+import 'traits.dart';
 import 'zoo.dart';
 
 /// Ground colours of a zone: main, patch, blades of grass, specks.
@@ -859,6 +860,27 @@ Pix paintBalloon(int color) {
   final p = Pix(10, 18);
   p.rect(ink, 4, 8, 1, 9);
   p.balls(4, 4, const [(0, 0, 3)], [0xFFFFFFFF, _bright[color], _bright[color]], ink);
+  return p;
+}
+
+const _flagColors = {
+  'r': 0xFFE0394B,
+  'w': 0xFFFFFFFF,
+  'b': 0xFF2F55A4,
+  's': 0xFF5FB4E8,
+  'g': 0xFF2F8F4A,
+  'y': 0xFFFFD23F,
+  'o': 0xFFFF9A3C,
+  'k': ink,
+  'm': 0xFF8A2846,
+};
+
+/// The small flag a tourist waves.
+Pix paintFlag(Nation nation) {
+  final p = Pix(12, 18);
+  p.rect(ink, 0, 0, 12, 8);
+  p.rect(0xFFB98352, 0, 1, 1, 16);
+  p.draw(Pix.art(nation.flag.split('/'), _flagColors), 2, 1);
   return p;
 }
 

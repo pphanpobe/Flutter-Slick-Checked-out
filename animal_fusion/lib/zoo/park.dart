@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'crowd.dart';
 import 'daylight.dart';
 import 'icons.dart';
+import 'opinions.dart';
 import 'pix_cache.dart';
 import 'pixels.dart';
 import 'scenery.dart';
@@ -148,15 +149,13 @@ class ZonePainter extends CustomPainter {
       _visitor(canvas, v, light);
     }
     _shine(canvas, light);
-    if (park.zoo.asleep) {
-      for (final pen in pens.where((p) => p.animal != null)) {
-        final beat = (_time * .8 + pen.index * .37) % 2;
-        _draw(canvas, _cache.image(('sleep', beat < 1), () => _paintSleep(beat < 1)), penLeft(pen.index) + 34,
-            penTop(pen.index) + 14 - (beat * 2).floor());
-      }
+    for (final pen in pens.where((p) => p.sleepsAt(park.zoo.hour))) {
+      final beat = (_time * .8 + pen.index * .37) % 2;
+      _draw(canvas, _cache.image(('sleep', beat < 1), () => _paintSleep(beat < 1)), penLeft(pen.index) + 34,
+          penTop(pen.index) + 14 - (beat * 2).floor());
     }
     for (final v in people) {
-      if (v.moodTime > 0 && v.mood != null) _thought(canvas, v);
+      if (v.moodTime > 0 && v.verdict != null) _thought(canvas, v, v.verdict!);
     }
     for (final p in crowd.pops) {
       _draw(canvas, _cache.image(('pop', p.coins), () => _paintPop(p.coins)), p.x + 4, p.y - 11 - p.age * 8);
@@ -248,6 +247,7 @@ class ZonePainter extends CustomPainter {
       for (final (i, s) in crowd.strollersIn(pen).indexed) {
         final sea = animal.isSea && lake;
         final frame = s.walking ? 1 + (_time * 5 + i).floor() % 2 : (animal.isSea ? (_time * 2).floor() % 2 : 0);
+        final hop = pen.performs && !pen.sleepsAt(park.zoo.hour) ? _hop(pen.index * .9 + i * 2.3) : 0;
         final foot = y + (lake ? const [40, 49] : const [42, 49])[i], bob = sea ? (_time * 1.5 + i).floor() % 2 : 0;
         if (!lake) {
           _draw(canvas, _cache.image('shadow', () => Pix(21, 7)..shadow(10, 3, 10, 3)), x + s.x - 9, foot - 4);
@@ -258,7 +258,7 @@ class ZonePainter extends CustomPainter {
         final image = _cache.sprite(animal, frame);
         if (image != null) {
           canvas.save();
-          canvas.translate((x + s.x).roundToDouble(), (foot + bob).toDouble());
+          canvas.translate((x + s.x).roundToDouble(), (foot + bob - hop).toDouble());
           if (s.facingRight) canvas.scale(-1, 1);
           // Land animals stand a little way into the water.
           final visible = spriteHeight - (lake && !sea ? 4.0 : 1.0);
@@ -279,6 +279,15 @@ class ZonePainter extends CustomPainter {
     }
     final glass = lake || zone == Zone.snow;
     _draw(canvas, _cache.image(('fence', glass), () => paintFence(glass: glass)), x, y + penHeight - 12);
+    if (pen.animal case final animal? when park.zoo.hasSign(animal)) {
+      _draw(canvas, _cache.icon(PixIcon.sign), x + penWidth - 14, y + penHeight - 9);
+    }
+  }
+
+  /// Height of a clever animal's jump, two in a row every few seconds.
+  int _hop(double offset) {
+    final t = (_time + offset) % 5;
+    return t < 1 ? (sin(t * 2 * pi).abs() * 6).round() : 0;
   }
 
   void _visitor(Canvas canvas, Visitor v, Daylight light) {
@@ -301,7 +310,9 @@ class ZonePainter extends CustomPainter {
     } else {
       _draw(canvas, image, x - 6, y);
     }
-    if (v.look.balloon case final balloon?) {
+    if (v.taste.nation case final nation?) {
+      _draw(canvas, _cache.image(nation, () => paintFlag(nation)), x + 4, y - 4 + (_time * 1.5 + v.id).floor() % 2);
+    } else if (v.look.balloon case final balloon?) {
       _draw(canvas, _cache.image(('balloon', balloon), () => paintBalloon(balloon)), x + 4,
           y - 6 + (_time * 1.5 + v.id).floor() % 2);
     }
@@ -326,26 +337,30 @@ class ZonePainter extends CustomPainter {
     return known;
   }
 
-  void _thought(Canvas canvas, Visitor v) {
-    final icon = switch (v.mood!) {
-      Mood.love => PixIcon.heart,
-      Mood.okay => PixIcon.dots,
-      Mood.dislike => PixIcon.broken,
-    };
-    final rise = v.moodTime > 2.2 ? 0 : 2;
-    _draw(canvas, _cache.image(('thought', icon), () => _paintThought(icon.paint())), v.x - 7,
-        v.y - (v.look.child ? 32 : 34) - rise);
+  void _thought(Canvas canvas, Visitor v, Verdict verdict) {
+    final mood = verdict.mood, icon = verdict.mainTopic?.icon ?? PixIcon.dots, rise = v.moodTime > 2.8 ? 0 : 2;
+    final bubble = _cache.image(('thought', icon, mood), () => _paintThought(icon.paint(), mood));
+    _draw(canvas, bubble, v.x - 8, v.y - (v.look.child ? 36 : 38) - rise);
   }
 
-  static Pix _paintThought(Pix icon) {
-    final p = Pix(15, 14);
-    p.rect(ink, 1, 0, 13, 12);
-    p.rect(ink, 0, 1, 15, 10);
-    p.rect(0xFFFFFFFF, 1, 1, 13, 10);
-    p.rect(ink, 5, 12, 4, 1);
-    p.rect(0xFFFFFFFF, 6, 11, 2, 1);
-    p.rect(ink, 6, 13, 2, 1);
-    return p..draw(icon, (15 - icon.width) ~/ 2, 3);
+  /// A bubble with what they think about, and a heart or a broken one for how
+  /// they like it.
+  static Pix _paintThought(Pix icon, Mood mood) {
+    const w = 17, h = 18;
+    final p = Pix(w + 4, h), fill = const {
+      Mood.love: 0xFFFFEEF2,
+      Mood.okay: 0xFFFFFFFF,
+      Mood.dislike: 0xFFDDE5F6,
+    }[mood]!;
+    p.rect(ink, 1, 3, w - 2, 13);
+    p.rect(ink, 0, 4, w, 11);
+    p.rect(fill, 1, 4, w - 2, 11);
+    p.rect(ink, 6, 16, 4, 1);
+    p.rect(fill, 7, 15, 2, 1);
+    p.rect(ink, 7, 17, 2, 1);
+    p.draw(icon, (w - icon.width) ~/ 2, 4 + (11 - icon.height) ~/ 2);
+    if (mood != Mood.okay) p.draw((mood == Mood.love ? PixIcon.heart : PixIcon.broken).paint(), w - 3, 0);
+    return p;
   }
 
   /// One or two letters Z.

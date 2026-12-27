@@ -6,7 +6,9 @@ import '../facts.dart';
 import '../species.dart';
 import '../theme.dart';
 import 'icons.dart';
+import 'opinions.dart';
 import 'pix_cache.dart';
+import 'traits.dart';
 import 'zoo.dart';
 
 /// A framed tappable or plain box.
@@ -91,6 +93,47 @@ class CoinCount extends StatelessWidget {
       );
 }
 
+/// A reason for liking or disliking a pen, with what can be done about it.
+class OpinionRow extends StatelessWidget {
+  const OpinionRow(this.opinion, {super.key, this.showPoints = false, this.showFix = true});
+
+  final Opinion opinion;
+
+  /// Shows what it does to the hearts of the pen.
+  final bool showPoints;
+  final bool showFix;
+
+  static const good = Color(0xFF2F7A42);
+  static const bad = Color(0xFFA02A49);
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme, o = opinion, fix = showFix ? o.fix : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(o.topic.icon))),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(TextSpan(
+                text: o.text,
+                style: text.bodyMedium!.copyWith(color: o.good ? dusk : bad, fontWeight: o.good ? null : FontWeight.w700),
+                children: [
+                  if (fix != null)
+                    TextSpan(text: '\n$fix', style: text.bodySmall!.copyWith(color: quiet, fontWeight: FontWeight.w400)),
+                ])),
+          ),
+          if (showPoints && o.points != 0)
+            Text('${o.points > 0 ? '+' : '−'}${o.points.abs()}',
+                style: text.titleMedium!.copyWith(color: o.good ? good : bad)),
+        ],
+      ),
+    );
+  }
+}
+
 String withCommas(int n) => '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
 
 void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
@@ -98,15 +141,16 @@ void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..showSnackBar(SnackBar(content: Text(message, textAlign: TextAlign.center), duration: const Duration(milliseconds: 1800)));
 
 /// Pops up the painted picture of [c] in its habitat, with an extra [note].
-/// Completes with true if the player chooses [action].
-Future<bool> showAnimalCard(BuildContext context, Creature c, {int? hearts, String? note, String? action}) async {
+/// Completes with true if the player chooses [action]. With a [zoo], the player
+/// can put up a sign after reading.
+Future<bool> showAnimalCard(BuildContext context, Creature c, {Zoo? zoo, int Function()? hearts, String? note, String? action}) async {
   final chosen = await showDialog<bool>(
     context: context,
     builder: (context) => Dialog(
       insetPadding: const EdgeInsets.all(18),
       backgroundColor: paper,
       shape: goldFrame,
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _AnimalCard(c, hearts, note, action)),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _AnimalCard(c, zoo, hearts, note, action)),
     ),
   );
   return chosen ?? false;
@@ -140,10 +184,11 @@ class AnimalPicture extends StatelessWidget {
 }
 
 class _AnimalCard extends StatelessWidget {
-  const _AnimalCard(this.creature, this.hearts, this.note, this.action);
+  const _AnimalCard(this.creature, this.zoo, this.hearts, this.note, this.action);
 
   final Creature creature;
-  final int? hearts;
+  final Zoo? zoo;
+  final int Function()? hearts;
   final String? note;
   final String? action;
 
@@ -175,11 +220,15 @@ class _AnimalCard extends StatelessWidget {
                         ),
                         if (note case final note?) Text(note, style: text.titleMedium),
                         if (hearts case final hearts?)
-                          Padding(padding: const EdgeInsets.only(bottom: 6), child: Hearts(hearts, scale: 3)),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: ListenableBuilder(
+                                listenable: Listenable.merge([zoo]), builder: (_, _) => Hearts(hearts(), scale: 3)),
+                          ),
                         Text('ในสวนชอบอยู่${c.homes.map((z) => z.label).join('หรือ')}',
                             style: text.bodyMedium!.copyWith(color: quiet)),
                         const SizedBox(height: 6),
-                        FactSheet(c),
+                        FactSheet(c, zoo: zoo),
                       ],
                     ),
                   ),
@@ -207,10 +256,12 @@ class _AnimalCard extends StatelessWidget {
 }
 
 /// What there is to learn about an animal; for a hybrid, about each parent.
+/// Whoever has read to the end can put up a sign for the visitors.
 class FactSheet extends StatefulWidget {
-  const FactSheet(this.creature, {super.key});
+  const FactSheet(this.creature, {super.key, this.zoo});
 
   final Creature creature;
+  final Zoo? zoo;
 
   @override
   State<FactSheet> createState() => _FactSheetState();
@@ -266,6 +317,37 @@ class _FactSheetState extends State<FactSheet> {
         row('ถิ่นที่อยู่', facts.home),
         row('ขนาด', facts.size),
         row('รู้ไหม', _shown.fact),
+        if (widget.zoo case final zoo?) Padding(padding: const EdgeInsets.only(top: 14), child: _sign(zoo)),
+      ],
+    );
+  }
+
+  Widget _sign(Zoo zoo) {
+    final text = Theme.of(context).textTheme, other = widget.creature.parents.where((s) => !zoo.hasRead(s)).firstOrNull;
+    if (!zoo.hasRead(_shown)) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: () => setState(() => zoo.read(_shown)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PixImage.icon(PixIcon.sign),
+              const SizedBox(width: 10),
+              const Flexible(child: Text('อ่านจบแล้ว ขึ้นป้ายให้คนดู', textAlign: TextAlign.center)),
+            ],
+          ),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        PixImage.icon(PixIcon.sign),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(other == null ? 'มีป้ายความรู้ที่คอกแล้ว คนดูชอบ' : 'อ่านเรื่อง${other.name}ด้วย ป้ายถึงจะขึ้น',
+              style: text.bodyMedium!.copyWith(color: OpinionRow.good, fontWeight: FontWeight.w700)),
+        ),
       ],
     );
   }

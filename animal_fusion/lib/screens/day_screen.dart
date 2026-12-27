@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../game_state.dart';
 import '../theme.dart';
 import '../zoo/icons.dart';
+import '../zoo/opinions.dart';
 import '../zoo/park.dart';
 import '../zoo/pix_cache.dart';
 import '../zoo/pixel_ui.dart';
@@ -30,8 +31,9 @@ class DayScreen extends StatelessWidget {
       builder: (context, _) {
         final text = Theme.of(context).textTheme;
         final ranked = zoo.filled.toList()..sort((a, b) => b.hearts.compareTo(a.hearts));
-        final best = ranked.firstOrNull, worst = ranked.length > 1 && ranked.last.hearts < 5 ? ranked.last : null;
-        final problem = worst?.reasonsFor(worst.animal!).where((r) => !r.met).firstOrNull;
+        final complaints = [for (final c in zoo.worstComplaints) if (c.pen.animal != null) c], praise = zoo.topPraise;
+        final best = ranked.firstOrNull;
+        final worst = complaints.firstOrNull?.pen ?? (ranked.length > 1 && ranked.last.hearts < 5 ? ranked.last : null);
         return ListView(
           children: [
             _title(zoo),
@@ -68,6 +70,23 @@ class DayScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                  if (praise.isNotEmpty) ...[
+                    _heading(context, 'คนชอบเพราะ'),
+                    for (final MapEntry(key: topic, value: n) in praise.take(3)) _row(context, topic, topic.like!, n),
+                  ],
+                  if (complaints.isNotEmpty) ...[
+                    _heading(context, 'คนบ่นเรื่อง'),
+                    for (final (:topic, :pen, :count) in complaints.take(3))
+                      InkWell(
+                        onTap: () => PenScreen.open(context, state, park, pen),
+                        child: _row(context, topic, topic.dislike!, count, more: '${pen.animal!.name}: ${topic.fix}'),
+                      ),
+                  ],
+                  if (zoo.visits > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('แตะคนดูในสวน จะได้อ่านว่าเขาคิดอะไร', style: text.bodySmall!.copyWith(color: quiet)),
+                    ),
                   const SizedBox(height: 12),
                   if (best != null)
                     IntrinsicHeight(
@@ -75,22 +94,19 @@ class DayScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(child: _pen(context, best, 'คอกเด่นวันนี้', meadow)),
-                          if (worst != null) ...[
+                          if (worst != null && worst != best) ...[
                             const SizedBox(width: 8),
                             Expanded(child: _pen(context, worst, 'คอกที่ควรแก้', const Color(0xFFDFE6F3))),
                           ],
                         ],
                       ),
                     ),
-                  const SizedBox(height: 10),
-                  Text(
-                      best == null
-                          ? 'ยังไม่มีสัตว์ในสวน ไปวางสัตว์ลงคอกก่อน'
-                          : problem == null
-                              ? 'ทุกคอกดีหมดแล้ว ลองเปิดคอกใหม่ดู'
-                              : '${worst!.animal!.name}: ${problem.text}',
-                      textAlign: TextAlign.center,
-                      style: text.bodyMedium),
+                  if (best == null || worst == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(best == null ? 'ยังไม่มีสัตว์ในสวน ไปวางสัตว์ลงคอกก่อน' : 'ทุกคอกดีหมดแล้ว ลองเปิดคอกใหม่ดู',
+                          textAlign: TextAlign.center, style: text.bodyMedium),
+                    ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -117,6 +133,32 @@ class DayScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _heading(BuildContext context, String title) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 2),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      );
+
+  Widget _row(BuildContext context, Topic topic, String title, int count, {String? more}) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 30, height: 23, child: Center(child: PixImage.icon(topic.icon))),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(TextSpan(text: title, style: text.bodyMedium, children: [
+              if (more != null) TextSpan(text: '\n$more', style: text.bodySmall!.copyWith(color: quiet)),
+            ])),
+          ),
+          const SizedBox(width: 8),
+          Text(withCommas(count), style: text.titleMedium),
+        ],
+      ),
     );
   }
 
