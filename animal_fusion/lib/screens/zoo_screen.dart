@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../game_state.dart';
-import '../music.dart';
 import '../theme.dart';
 import '../zoo/crowd.dart';
 import '../zoo/icons.dart';
@@ -133,7 +132,13 @@ class _ZooScreenState extends State<ZooScreen> {
                   itemBuilder: (context, i) => _ZonePage(widget.park, Zone.values[i],
                       onPen: _tap, onLot: (lot) => ShopScreen.open(context, widget.park, lot), onTouch: _touch),
                 ),
-                Positioned(right: 0, top: 0, child: _MusicButton(widget.state.music)),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: CornerButton(
+                      icon: PixIcon.home, label: 'กลับหน้าแรก', left: true, onTap: () => Navigator.maybePop(context)),
+                ),
+                Positioned(right: 0, top: 0, child: MusicButton(widget.state.music)),
                 Positioned(
                   left: 16,
                   right: 16,
@@ -217,36 +222,6 @@ class _ZooScreenState extends State<ZooScreen> {
       ),
     );
   }
-}
-
-class _MusicButton extends StatelessWidget {
-  const _MusicButton(this.music);
-
-  final Music music;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: music,
-        builder: (context, _) => Semantics(
-          button: true,
-          label: music.on ? 'ปิดเพลง' : 'เปิดเพลง',
-          excludeSemantics: true,
-          onTap: music.toggle,
-          // Small enough to leave the name boards free on a small phone, with
-          // more room around it for the finger.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: music.toggle,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 1, 8),
-              child: PixelBox(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: PixImage.icon(music.on ? PixIcon.note : PixIcon.noNote),
-              ),
-            ),
-          ),
-        ),
-      );
 }
 
 /// Money, how visitors feel, and the time of day.

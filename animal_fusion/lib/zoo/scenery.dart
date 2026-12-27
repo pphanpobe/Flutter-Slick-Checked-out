@@ -918,6 +918,68 @@ Pix paintFlag(Nation nation) {
   return p;
 }
 
+/// The way into the park on a sunny day, with room for a title on its sign. The
+/// gate stands in the middle of the picture; the path from it leads down to
+/// the lower edge.
+Pix paintGate(int width, int height) {
+  final p = Pix(width, height), mid = width ~/ 2, horizon = gateHeight - 16;
+  for (final (i, c) in const [0xFF6FC3F2, 0xFF8AD0F5, 0xFFA8DEF8, 0xFFC9ECFA, 0xFFE6F7F5].indexed) {
+    p.rect(c, 0, i * 24, width, horizon - i * 24);
+  }
+  const clouds = [0xFFFFFFFF, 0xFFFFFFFF, 0xFFDDF0FA];
+  for (final (x, y) in const [(-70, 20), (64, 14), (-128, 40), (132, 46), (-210, 16), (214, 22), (-290, 44), (300, 40)]) {
+    p.balls(mid + x, y, const [(-9, 2, 5), (0, -1, 7), (9, 2, 5)], clouds, 0xFFC4E4F5);
+  }
+  for (var x = -360; x <= 360; x += 72) {
+    p.balls(mid + x + 20, horizon + 2, const [(-30, 6, 20), (2, 2, 22), (34, 8, 18)],
+        const [0xFF9ED98B, 0xFF84C97C, 0xFF6DB56C], 0xFF5C9F62);
+  }
+  final ground = Pix(width, height - horizon);
+  _paintGround(ground, Zone.farm, 2);
+  p.draw(ground, 0, horizon);
+  final (main, speckle, edge) = _path[Zone.farm]!;
+  for (var y = horizon; y < height; y++) {
+    // Wider the nearer it comes.
+    final half = 26 + (y - horizon) * 30 ~/ (height - horizon);
+    for (var x = mid - half; x < mid + half; x++) {
+      final rim = x < mid - half + 2 || x >= mid + half - 2;
+      p.dot(rim ? edge : (_speck(x, y, 12, .4, 1) ? speckle : main), x, y);
+    }
+  }
+  for (final (x, y) in const [(-84, 4), (84, 4), (-118, 10), (120, 10), (-160, 3), (160, 3), (-204, 9), (206, 9), (-250, 4), (250, 4)]) {
+    _plant(p, x.abs() < 100 ? Zone.farm : Zone.forest, mid + x, horizon + y);
+  }
+  for (final x in const [-66, 57]) {
+    _gatePost(p, mid + x, 40, horizon + 4);
+  }
+  p.rect(ink, mid - 88, 34, 176, 34);
+  p.rect(0xFFFFC83D, mid - 87, 35, 174, 32);
+  p.rect(0xFFFFE9A0, mid - 87, 35, 174, 3);
+  p.rect(0xFFE09A1E, mid - 87, 64, 174, 3);
+  for (final x in const [-62, 62]) {
+    _bush(p, mid + x, horizon + 12, _leaves);
+  }
+  for (final (x, y) in const [(-40, 14), (42, 15), (-76, 158), (-70, 226), (80, 204)]) {
+    _flowers(p, mid + x, horizon + y);
+  }
+  _plant(p, Zone.farm, mid + 80, horizon + 188);
+  _bush(p, mid - 80, horizon + 206, _leaves);
+  return p;
+}
+
+/// Where the grass in front of the gate begins, and the room for a title.
+const gateHeight = 132;
+const gateSign = (top: 36, width: 168, height: 29);
+
+/// One of the two posts that carry the sign, from [top] down to the ground.
+void _gatePost(Pix p, int x, int top, int ground) {
+  p.rect(ink, x - 1, top + 4, 12, ground - top - 4);
+  p.rect(0xFFC4485A, x, top + 5, 10, ground - top - 6);
+  p.rect(0xFFE8737A, x, top + 5, 3, ground - top - 6);
+  p.rect(ink, x - 3, top, 16, 6);
+  p.rect(0xFFFFC83D, x - 2, top + 1, 14, 4);
+}
+
 /// The park gate at dusk with room for a title on its sign.
 Pix paintEvening() {
   final p = Pix(192, 132);
@@ -940,11 +1002,7 @@ Pix paintEvening() {
   p.rect(0xFFA87C62, 68, 100, 2, 32);
   p.rect(0xFFA87C62, 122, 100, 2, 32);
   for (final x in const [52, 130]) {
-    p.rect(ink, x - 1, 52, 12, 51);
-    p.rect(0xFFC4485A, x, 53, 10, 49);
-    p.rect(0xFFE8737A, x, 53, 3, 49);
-    p.rect(ink, x - 3, 48, 16, 6);
-    p.rect(0xFFFFC83D, x - 2, 49, 14, 4);
+    _gatePost(p, x, 48, 103);
   }
   p.rect(ink, 44, 34, 106, 16);
   p.rect(0xFFFFC83D, 45, 35, 104, 14);

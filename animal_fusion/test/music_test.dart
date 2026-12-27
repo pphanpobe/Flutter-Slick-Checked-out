@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:animal_fusion/game_state.dart';
-import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/music.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'start.dart';
 
 class _Ear implements Speaker {
   Song? heard;
@@ -53,8 +53,8 @@ void main() {
   });
 
   testWidgets('the song follows the tab, the hour and the hunt', (tester) async {
-    final ear = _Ear(), state = await GameState.load(speaker: ear);
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final ear = _Ear(), state = await loadGame(speaker: ear);
+    await tester.pumpWidget(playing(state));
     await fade(tester);
     expect((ear.heard, ear.volume), (Song.day, .7));
 
@@ -83,8 +83,8 @@ void main() {
   });
 
   testWidgets('music stops when the game is hidden or it is turned off', (tester) async {
-    final ear = _Ear(), state = await GameState.load(speaker: ear);
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final ear = _Ear(), state = await loadGame(speaker: ear);
+    await tester.pumpWidget(playing(state));
     await fade(tester);
     for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
       tester.binding.handleAppLifecycleStateChanged(s);
@@ -104,7 +104,7 @@ void main() {
     await fade(tester);
     expect(ear.heard, isNull);
     // The choice is kept for next time.
-    expect((await GameState.load()).music.on, isFalse);
+    expect((await loadGame()).music.on, isFalse);
 
     await tester.tap(find.text('สวน'));
     await tester.pump();
@@ -114,8 +114,8 @@ void main() {
   });
 
   testWidgets('the game goes on when the phone cannot play', (tester) async {
-    final state = await GameState.load(speaker: _Broken());
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame(speaker: _Broken());
+    await tester.pumpWidget(playing(state));
     await fade(tester);
     await tester.tap(find.text('รวมร่าง'));
     await fade(tester);

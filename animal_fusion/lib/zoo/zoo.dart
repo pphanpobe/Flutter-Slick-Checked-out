@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../creature.dart';
+import '../saves.dart';
 import '../species.dart';
 import 'opinions.dart';
 import 'shops.dart';
@@ -223,12 +223,12 @@ const maxLitter = 14;
 /// The park: pens, money and the current day. Saved after each change the
 /// player makes and now and then while visitors pay.
 class Zoo extends ChangeNotifier {
-  Zoo._(this._prefs, this._decode);
+  Zoo._(this._file, this._decode);
 
   /// Loads the saved zoo, or opens a new one with [starters] in it.
-  static Zoo load(SharedPreferences prefs, Creature? Function(String id) decode, Iterable<Creature> starters) {
-    final zoo = Zoo._(prefs, decode);
-    final saved = prefs.getString(_key);
+  static Zoo load(SaveFile file, Creature? Function(String id) decode, Iterable<Creature> starters) {
+    final zoo = Zoo._(file, decode);
+    final saved = file.getString(_key);
     if (saved == null || !zoo._restore(saved)) zoo._open(starters);
     return zoo;
   }
@@ -247,7 +247,7 @@ class Zoo extends ChangeNotifier {
   static const _dawn = -.5 * _hourLength;
   static const _night = dayLength + 2 * _hourLength;
 
-  final SharedPreferences _prefs;
+  final SaveFile _file;
   final Creature? Function(String id) _decode;
   late final List<Pen> pens = [
     for (final zone in Zone.habitats)
@@ -638,10 +638,9 @@ class Zoo extends ChangeNotifier {
       pen.decor.add(Decor.tree);
       _settle(pen, c);
     }
-    save();
   }
 
-  void save() => _prefs.setString(
+  void save() => _file.setString(
       _key,
       jsonEncode({
         'coins': coins,

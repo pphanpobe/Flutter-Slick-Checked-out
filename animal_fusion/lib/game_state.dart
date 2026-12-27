@@ -1,33 +1,26 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'creature.dart';
 import 'music.dart';
+import 'saves.dart';
 import 'species.dart';
 import 'zoo/zoo.dart';
 
-/// Everything the player has found, saved on the device after each change.
+/// Everything the player has found in one game, saved after each change.
 class GameState extends ChangeNotifier {
-  GameState._(this._prefs, this.book, this.caught, this.hybrids, Speaker? speaker)
-      : music = Music(_prefs, speaker),
-        zoo = Zoo.load(_prefs, book.decode, [for (final id in starters) Creature.pure(speciesById[id]!)]);
+  GameState(this.file, this.book, this.music)
+      : caught = {
+          ...starters,
+          ...?file.getStringList(_caughtKey)?.where(speciesById.containsKey),
+        },
+        hybrids = (file.getStringList(_hybridsKey) ?? []).map(book.decode).nonNulls.toList(),
+        zoo = Zoo.load(file, book.decode, [for (final id in starters) Creature.pure(speciesById[id]!)]);
 
   static const starters = ['tiger', 'panda', 'corgi', 'eagle'];
   static const _caughtKey = 'caught';
   static const _hybridsKey = 'hybrids';
 
-  static Future<GameState> load({Speaker? speaker}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final book = await FusionBook.load();
-    final caught = {
-      ...starters,
-      ...?prefs.getStringList(_caughtKey)?.where(speciesById.containsKey),
-    };
-    final hybrids = (prefs.getStringList(_hybridsKey) ?? []).map(book.decode).nonNulls.toList();
-    return GameState._(prefs, book, caught, hybrids, speaker);
-  }
-
-  final SharedPreferences _prefs;
+  final SaveFile file;
   final FusionBook book;
   final Music music;
   final Zoo zoo;
@@ -36,6 +29,13 @@ class GameState extends ChangeNotifier {
   /// Oldest first.
   final List<Creature> hybrids;
 
+  /// Writes down what has changed by itself, and that this game was played
+  /// just now.
+  void save() {
+    zoo.save();
+    file.stamp();
+  }
+
   bool hasCaught(Species s) => caught.contains(s.id);
 
   int caughtIn(Region r) => allSpecies.where((s) => s.region == r && hasCaught(s)).length;
@@ -43,7 +43,7 @@ class GameState extends ChangeNotifier {
   /// Returns true if the species is new to the player.
   bool addCaught(Species s) {
     if (!caught.add(s.id)) return false;
-    _prefs.setStringList(_caughtKey, caught.toList());
+    file.setStringList(_caughtKey, caught.toList());
     notifyListeners();
     return true;
   }
@@ -52,7 +52,7 @@ class GameState extends ChangeNotifier {
   bool addHybrid(Creature c) {
     if (c.isPure || hybrids.contains(c)) return false;
     hybrids.add(c);
-    _prefs.setStringList(_hybridsKey, [for (final h in hybrids) h.id]);
+    file.setStringList(_hybridsKey, [for (final h in hybrids) h.id]);
     notifyListeners();
     return true;
   }

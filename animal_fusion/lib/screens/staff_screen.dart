@@ -252,20 +252,3 @@ Future<void> showStaffCard(BuildContext context, Park park, Employee person, {Vo
         );
       },
     );
-
-/// Asks before something that cannot be undone.
-Future<bool> confirm(BuildContext context, String question, String detail, String yes) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: paper,
-        shape: goldFrame,
-        title: Text(question, style: Theme.of(context).textTheme.titleMedium),
-        content: Text(detail, style: Theme.of(context).textTheme.bodyMedium),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('ไม่')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
-        ],
-      ),
-    ) ??
-    false;

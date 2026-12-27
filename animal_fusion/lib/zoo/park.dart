@@ -106,11 +106,14 @@ class PageFit {
   const PageFit._(this.scale, this.width, this.height, this.left, this.top);
 
   factory PageFit(Size size) {
-    final scale = min(size.width / pageWidth, size.height / pageHeight);
+    final scale = min(size.width / pageWidth, size.height / (pageHeight + _margin));
     final width = size.width / scale, height = size.height / scale;
     return PageFit._(
         scale, width.ceil(), height.ceil(), (width - pageWidth) ~/ 2, min(height - pageHeight, 28).floor());
   }
+
+  /// Room above the first pens for the buttons in the corners.
+  static const _margin = 14;
 
   /// The page with a wide border of ground, for looking at one pen.
   const PageFit.closeUp(this.scale) : width = pageWidth + 80, height = pageHeight + 60, left = 40, top = 30;

@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:animal_fusion/creature.dart';
-import 'package:animal_fusion/game_state.dart';
-import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/plot_view.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:animal_fusion/zoo/buildings.dart';
@@ -19,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'start.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -31,7 +31,7 @@ void main() {
   }
 
   test('shops are paid for, changed, moved and pulled down', () async {
-    final zoo = (await GameState.load()).zoo..coins = 1000, a = zoo.lots.first, b = zoo.lots[1];
+    final zoo = (await loadGame()).zoo..coins = 1000, a = zoo.lots.first, b = zoo.lots[1];
     expect(zoo.build(a, ShopKind.food), isFalse, reason: 'too expensive');
     expect(zoo.build(a, ShopKind.juice), isTrue);
     expect(zoo.coins, 1000 - ShopKind.juice.price);
@@ -41,7 +41,7 @@ void main() {
 
     zoo.swap(a, b);
     expect((zoo.lots.first, zoo.lots[1], a.index, b.index), (b, a, 1, 0));
-    final again = (await GameState.load()).zoo.lots[1];
+    final again = (await loadGame()).zoo.lots[1];
     expect((again.shop, again.colour), (ShopKind.juice, 4));
     expect(again.decor, {Decor.flowers, Decor.fountain});
 
@@ -76,7 +76,7 @@ void main() {
   });
 
   test('staff are paid every day, and stay away when they are not', () async {
-    final zoo = (await GameState.load()).zoo..coins = 100;
+    final zoo = (await loadGame()).zoo..coins = 100;
     expect(zoo.hiringObstacle(Job.juice), contains('ต้องสร้าง'));
     expect(zoo.hire(Job.juice), isNull);
     final cleaner = zoo.hire(Job.cleaner)!, other = zoo.hire(Job.cleaner)!;
@@ -98,18 +98,18 @@ void main() {
     park.step(.1);
     expect(park.team.whereIs(other), isNotNull);
 
-    final [same, _] = (await GameState.load()).zoo.staff;
+    final [same, _] = (await loadGame()).zoo.staff;
     expect((same.name, same.job, same.paid), (cleaner.name, Job.cleaner, true));
     expect(same.look.code, cleaner.look.code);
     zoo.dismiss(cleaner);
     park.step(.1);
     expect(park.team.whereIs(cleaner), isNull);
-    expect((await GameState.load()).zoo.staff.length, 1);
+    expect((await loadGame()).zoo.staff.length, 1);
     park.dispose();
   });
 
   test('there is a limit to how many can be hired', () async {
-    final zoo = (await GameState.load()).zoo..coins = 100000;
+    final zoo = (await loadGame()).zoo..coins = 100000;
     for (var i = 0; i < maxCleaners; i++) {
       expect(zoo.hire(Job.cleaner), isNotNull);
     }
@@ -124,7 +124,7 @@ void main() {
   test('visitors drop litter, others mind it, and cleaners take it away', () async {
     Future<(Zoo, Park)> open(int cleaners) async {
       SharedPreferences.setMockInitialValues({});
-      final zoo = (await GameState.load()).zoo..coins = 1000;
+      final zoo = (await loadGame()).zoo..coins = 1000;
       for (final (i, id) in const ['tiger', 'gorilla', 'toucan', 'sloth'].indexed) {
         zoo.place(zoo.pensIn(Zone.jungle)[i]..locked = false, Creature.pure(speciesById[id]!));
       }
@@ -149,7 +149,7 @@ void main() {
     }
     // It is still there after a restart and in the morning.
     dirty.nextDay();
-    expect((await GameState.load()).zoo.litter[Zone.jungle]!.length, left.length);
+    expect((await loadGame()).zoo.litter[Zone.jungle]!.length, left.length);
     final coins = dirty.coins, piece = left.first;
     expect(dirty.litterNear(Zone.jungle, piece.x, piece.y - 2).$1, isNotNull);
     expect(dirty.pickUp(Zone.jungle, piece), isTrue);
@@ -164,7 +164,7 @@ void main() {
   });
 
   test('a shop sells while somebody is there, and its seller walks round the zones', () async {
-    final zoo = (await GameState.load()).zoo..coins = 100000, lot = zoo.lots[2], toilet = zoo.lots[5];
+    final zoo = (await loadGame()).zoo..coins = 100000, lot = zoo.lots[2], toilet = zoo.lots[5];
     zoo.build(lot, ShopKind.icecream);
     zoo.build(toilet, ShopKind.toilet);
     final park = Park(zoo, random: Random(2)), square = park.crowds[Zone.plaza]!;
@@ -217,7 +217,7 @@ void main() {
       'zoo': '{"coins":77,"day":3,"clock":20,"moods":[1,2,0],"praise":{},"complaints":{},"read":["lion"],"debut":{},'
           '"pens":[{"at":"savanna/0","animal":"lion","since":2,"decor":["tree"]}]}'
     });
-    final zoo = (await GameState.load()).zoo;
+    final zoo = (await loadGame()).zoo;
     expect((zoo.coins, zoo.day, zoo.filled.length, zoo.staff.length, zoo.sales), (77, 3, 1, 0, 0));
     expect(zoo.lots.every((l) => l.shop == null), isTrue);
   });
@@ -229,7 +229,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      final state = await GameState.load(), zoo = state.zoo..coins = 5000;
+      final state = await loadGame(), zoo = state.zoo..coins = 5000;
       Future<void> settle() async {
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 100));
@@ -254,7 +254,7 @@ void main() {
       Future<void> reach(Finder what) =>
           tester.scrollUntilVisible(what, 60, scrollable: find.byType(Scrollable).last, maxScrolls: 80);
 
-      await tester.pumpWidget(AnimalFusionApp(state: state));
+      await tester.pumpWidget(playing(state));
       await tap(find.bySemanticsLabel('โซน${Zone.plaza.label}'));
       await tap(find.bySemanticsLabel('ช่องว่าง สร้างร้าน').first);
       final lot = zoo.lots.first;
@@ -310,10 +310,10 @@ void main() {
     tester.view.physicalSize = const Size(393, 851);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = await GameState.load(), zoo = state.zoo;
+    final state = await loadGame(), zoo = state.zoo;
     final piece = Litter(Trash.peel, 40, pathY(3) - 4);
     zoo.drop(Zone.savanna, piece);
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await tester.pumpWidget(playing(state));
     ZonePainter page() => [
           for (final p in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
             if (p.painter case final ZonePainter z when z.zone == Zone.savanna) z,
@@ -346,7 +346,7 @@ void main() {
   });
 
   test('people on the square want what is there, and ask for what is not', () async {
-    final zoo = (await GameState.load()).zoo..coins = 100000;
+    final zoo = (await loadGame()).zoo..coins = 100000;
     zoo.build(zoo.lots.first, ShopKind.toilet);
     final crowd = Crowd(zoo, Zone.plaza, Random(5));
     expect(crowd, isA<Shoppers>());

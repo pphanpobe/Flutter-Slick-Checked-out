@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../creature.dart';
 import '../creature_view.dart';
 import '../facts.dart';
+import '../music.dart';
 import '../species.dart';
 import '../theme.dart';
 import 'icons.dart';
@@ -36,6 +37,51 @@ class PixelBox extends StatelessWidget {
           padding: EdgeInsets.all(border.unit),
           child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
         ),
+      );
+}
+
+/// A small button in an upper corner of a picture.
+class CornerButton extends StatelessWidget {
+  const CornerButton({super.key, required this.icon, required this.label, required this.onTap, this.left = false});
+
+  final PixIcon icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool left;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        // Small enough to stay clear of the name boards, with more room around
+        // it for the finger.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(left ? 1 : 18, 1, left ? 18 : 1, 16),
+            child: PixelBox(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              child: PixImage.icon(icon, scale: 1.6),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Turns the music on and off.
+class MusicButton extends StatelessWidget {
+  const MusicButton(this.music, {super.key});
+
+  final Music music;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: music,
+        builder: (context, _) => CornerButton(
+            icon: music.on ? PixIcon.note : PixIcon.noNote, label: music.on ? 'ปิดเพลง' : 'เปิดเพลง', onTap: music.toggle),
       );
 }
 
@@ -139,6 +185,24 @@ String withCommas(int n) => '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_
 void say(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..clearSnackBars()
   ..showSnackBar(SnackBar(content: Text(message, textAlign: TextAlign.center), duration: const Duration(milliseconds: 1800)));
+
+/// Asks before something that cannot be undone.
+Future<bool> confirm(BuildContext context, String question, String detail, String yes) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: paper,
+        shape: goldFrame,
+        title: Text(question, style: Theme.of(context).textTheme.titleMedium),
+        content: Text(detail, style: Theme.of(context).textTheme.bodyMedium),
+        actionsOverflowButtonSpacing: 8,
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('ไม่')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+        ],
+      ),
+    ) ??
+    false;
 
 /// Pops up the painted picture of [c] in its habitat, with an extra [note].
 /// Completes with true if the player chooses [action]. With a [zoo], the player

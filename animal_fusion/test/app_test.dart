@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'package:animal_fusion/creature.dart';
 import 'package:animal_fusion/facts.dart';
-import 'package:animal_fusion/game_state.dart';
-import 'package:animal_fusion/main.dart';
 import 'package:animal_fusion/screens/catch_screen.dart';
 import 'package:animal_fusion/species.dart';
 import 'package:animal_fusion/zoo/crowd.dart';
@@ -15,12 +13,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'start.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('fusing adds a hybrid that survives a restart', (tester) async {
-    final state = await GameState.load();
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame();
+    await tester.pumpWidget(playing(state));
     await tester.tap(find.text('รวมร่าง').last);
     await tester.pumpAndSettle();
     final fuseButton = find.widgetWithText(FilledButton, 'รวมร่าง');
@@ -33,7 +33,7 @@ void main() {
     expect(find.text('ได้สัตว์ชนิดใหม่!'), findsOneWidget);
     expect(state.hybrids, [hybrid]);
     expect(find.text(hybrid.name), findsOneWidget);
-    expect((await GameState.load()).hybrids, state.hybrids);
+    expect((await loadGame()).hybrids, state.hybrids);
 
     await tester.ensureVisible(find.text('รวมร่างคู่อื่น'));
     await tester.tap(find.text('รวมร่างคู่อื่น'));
@@ -49,7 +49,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = await GameState.load(), zoo = state.zoo;
+    final state = await loadGame(), zoo = state.zoo;
     state.addCaught(speciesById['cow']!);
     // The park never stands still, so pumpAndSettle would wait forever.
     Future<void> settle() async {
@@ -58,7 +58,7 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await tester.pumpWidget(playing(state));
     await settle();
     await tester.tap(find.bySemanticsLabel('โซน${Zone.farm.label}'));
     await settle();
@@ -132,8 +132,8 @@ void main() {
   });
 
   testWidgets('the day ends, is summed up, and a new one starts', (tester) async {
-    final state = await GameState.load(), zoo = state.zoo;
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame(), zoo = state.zoo;
+    await tester.pumpWidget(playing(state));
     zoo.visit(Mood.love);
     zoo.pass(Zoo.dayLength);
     await tester.pump();
@@ -158,8 +158,8 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = await GameState.load();
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame();
+    await tester.pumpWidget(playing(state));
     await tester.tap(find.bySemanticsLabel('โซน${Zone.jungle.label}'));
     ZonePainter page() => [
           for (final p in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
@@ -194,7 +194,7 @@ void main() {
   });
 
   testWidgets('three misses let the animal flee, a hit catches it', (tester) async {
-    final state = await GameState.load();
+    final state = await loadGame();
     await tester.pumpWidget(MaterialApp(home: CatchScreen(animal: speciesById['penguin']!, state: state, random: _Fixed(.999))));
     // The target sits at the far right, so throwing at once always misses.
     for (var i = 0; i < 3; i++) {
@@ -213,7 +213,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('ได้แล้ว'), findsOneWidget);
     expect(state.caughtIn(Region.snow), 1);
-    expect((await GameState.load()).caughtIn(Region.snow), 1);
+    expect((await loadGame()).caughtIn(Region.snow), 1);
   });
 
   testWidgets('screens fit a small phone with large text', (tester) async {
@@ -228,8 +228,8 @@ void main() {
       }
     }
 
-    final state = await GameState.load();
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame();
+    await tester.pumpWidget(playing(state));
     await settle();
     // All four starters have a pen, so there is nobody to choose yet.
     await tester.tap(find.bySemanticsLabel('คอกว่าง วางสัตว์').first);
@@ -287,7 +287,7 @@ void main() {
     tester.view.physicalSize = const Size(393, 851);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = await GameState.load();
+    final state = await loadGame();
     ['cow', 'zebra', 'shark'].map((id) => speciesById[id]!).forEach(state.addCaught);
     Future<void> settle() async {
       for (var i = 0; i < 8; i++) {
@@ -302,7 +302,7 @@ void main() {
       await settle();
     }
 
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    await tester.pumpWidget(playing(state));
     await settle();
     await tester.tap(find.bySemanticsLabel('คอกว่าง วางสัตว์').first);
     await settle();
@@ -344,8 +344,8 @@ void main() {
     tester.view.physicalSize = const Size(393, 851);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final state = await GameState.load();
-    await tester.pumpWidget(AnimalFusionApp(state: state));
+    final state = await loadGame();
+    await tester.pumpWidget(playing(state));
     await tester.tap(find.text('ออกจับ'));
     await fly(tester);
     expect(find.text('จับแล้ว 4/120'), findsOneWidget);
