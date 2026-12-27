@@ -1073,6 +1073,7 @@ clownfish_baboon
 clownfish_bear
 clownfish_chimp
 clownfish_cobra
+clownfish_corgi
 clownfish_crane
 clownfish_duck
 clownfish_eagle
@@ -1226,7 +1227,6 @@ corgi_beaver
 corgi_bettafish
 corgi_butterfly
 corgi_chihuahua
-corgi_clownfish
 corgi_cobra
 corgi_cow
 corgi_duck
@@ -1911,7 +1911,6 @@ fox_hippo
 fox_hornbill
 fox_husky
 fox_ibex
-fox_kiwi
 fox_lionfish
 fox_macaw
 fox_meerkat
@@ -2856,6 +2855,7 @@ humpback_pelican
 humpback_penguin
 humpback_persian
 humpback_pig
+humpback_polarbear
 humpback_poodle
 humpback_porcupine
 humpback_pufferfish
@@ -3277,6 +3277,7 @@ kiwi_eagle
 kiwi_elephant
 kiwi_fennec
 kiwi_flamingo
+kiwi_fox
 kiwi_frog
 kiwi_gazelle
 kiwi_golden
@@ -3303,6 +3304,7 @@ kiwi_lion
 kiwi_lionfish
 kiwi_lynx
 kiwi_macaw
+kiwi_manta
 kiwi_meerkat
 kiwi_narwhal
 kiwi_octopus
@@ -3995,7 +3997,6 @@ manta_husky
 manta_hyena
 manta_ibex
 manta_iguana
-manta_kiwi
 manta_koala
 manta_komodo
 manta_ladybug
@@ -4017,6 +4018,7 @@ manta_peacock
 manta_pelican
 manta_pig
 manta_platypus
+manta_polarbear
 manta_poodle
 manta_porcupine
 manta_pufferfish
@@ -5228,7 +5230,6 @@ polarbear_guineapig
 polarbear_hamster
 polarbear_hornbill
 polarbear_horse
-polarbear_humpback
 polarbear_husky
 polarbear_hyena
 polarbear_ibex
@@ -5236,7 +5237,6 @@ polarbear_iguana
 polarbear_koala
 polarbear_lemur
 polarbear_macaw
-polarbear_manta
 polarbear_moose
 polarbear_octopus
 polarbear_okapi
@@ -5768,6 +5768,8 @@ sailfish_rooster
 sailfish_samoyed
 sailfish_shark
 sailfish_sheep
+sailfish_shepherd
+sailfish_siamese
 sailfish_sloth
 sailfish_squirrel
 sailfish_tapir
@@ -5805,7 +5807,6 @@ samoyed_tortoise
 samoyed_toucan
 samoyed_triceratops
 samoyed_warthog
-samoyed_whaleshark
 seahorse_arcticfox
 seahorse_baboon
 seahorse_bear
@@ -6174,7 +6175,6 @@ shepherd_pig
 shepherd_polarbear
 shepherd_porcupine
 shepherd_rooster
-shepherd_sailfish
 shepherd_samoyed
 shepherd_seaturtle
 shepherd_snowleopard
@@ -6237,7 +6237,6 @@ siamese_quetzal
 siamese_rabbit
 siamese_redpanda
 siamese_rooster
-siamese_sailfish
 siamese_samoyed
 siamese_seahorse
 siamese_seaturtle
@@ -7011,6 +7010,7 @@ whaleshark_quetzal
 whaleshark_rabbit
 whaleshark_rhino
 whaleshark_sailfish
+whaleshark_samoyed
 whaleshark_seahorse
 whaleshark_sheep
 whaleshark_siamese
