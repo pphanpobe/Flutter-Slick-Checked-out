@@ -652,6 +652,7 @@ buffalo_poodle
 buffalo_porcupine
 buffalo_pufferfish
 buffalo_pug
+buffalo_quetzal
 buffalo_redpanda
 buffalo_rooster
 buffalo_sailfish
@@ -3331,6 +3332,7 @@ kiwi_redpanda
 kiwi_rhino
 kiwi_rooster
 kiwi_sailfish
+kiwi_samoyed
 kiwi_seahorse
 kiwi_shark
 kiwi_sheep
@@ -5457,7 +5459,6 @@ pug_tortoise
 pug_triceratops
 pug_vulture
 quetzal_baboon
-quetzal_buffalo
 quetzal_butterfly
 quetzal_chameleon
 quetzal_corgi
@@ -5791,7 +5792,6 @@ samoyed_hornbill
 samoyed_ibex
 samoyed_jaguar
 samoyed_kangaroo
-samoyed_kiwi
 samoyed_komodo
 samoyed_lionfish
 samoyed_moose
