@@ -186,7 +186,9 @@ class Verdict {
 
   static Mood _moodOf(List<Opinion> said) => switch (said.fold(0, (sum, o) => sum + o.points)) {
         >= 2 => Mood.love,
-        <= 0 when said.isNotEmpty => Mood.dislike,
+        < 0 => Mood.dislike,
+        // Undecided, so what struck them first tips the scales.
+        0 when said.isNotEmpty && !said.first.good => Mood.dislike,
         _ => Mood.okay,
       };
 
