@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'creature.dart';
+import 'host/host.dart';
 
 class CreatureView extends StatelessWidget {
   const CreatureView(this.creature, {super.key, this.size, this.silhouette = false});
@@ -11,8 +12,8 @@ class CreatureView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = Image.asset(
-      creature.asset,
+    final image = Image(
+      image: paintingOf(creature),
       fit: BoxFit.contain,
       alignment: Alignment.bottomCenter,
       gaplessPlayback: true,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../creature.dart';
 import '../creature_view.dart';
 import '../facts.dart';
+import '../host/host.dart';
 import '../music.dart';
 import '../species.dart';
 import '../theme.dart';
@@ -228,9 +229,8 @@ class AnimalPicture extends StatelessWidget {
 
   /// Loads the pictures, so that they are there the moment they are shown.
   static void prepare(BuildContext context, Creature c) {
-    for (final name in [c.asset, c.shape.habitat]) {
-      precacheImage(AssetImage(name), context);
-    }
+    precacheImage(paintingOf(c), context);
+    precacheImage(AssetImage(c.shape.habitat), context);
   }
 
   @override

@@ -73,7 +73,7 @@ void main() {
     saves.delete(saves.openAll().firstWhere((g) => g.file.name == 'สวนของฉัน').file);
     saves.delete(b.file);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getKeys(), {'saves', 'music', '${a.file.id}/name', '${a.file.id}/played', '${a.file.id}/zoo'});
+    expect(prefs.getKeys(), {'music', '${a.file.id}/name', '${a.file.id}/played', '${a.file.id}/zoo'});
     expect((await Saves.load()).openAll().single.file.name, 'ก');
 
     // Not even the last one comes back as an old game.

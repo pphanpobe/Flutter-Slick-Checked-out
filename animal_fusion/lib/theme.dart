@@ -68,6 +68,7 @@ ThemeData buildTheme() {
   const label = TextStyle(fontFamily: 'Mali', fontSize: 17, height: 1.3, fontWeight: FontWeight.w700);
   return ThemeData(
     colorScheme: scheme,
+    visualDensity: VisualDensity.standard,
     fontFamily: 'Mali',
     scaffoldBackgroundColor: paper,
     // Thai tone marks need more line height than the Material defaults.

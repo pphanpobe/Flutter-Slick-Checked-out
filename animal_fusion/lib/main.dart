@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'host/host.dart';
 import 'music.dart';
 import 'saves.dart';
 import 'screens/title_screen.dart';
@@ -7,8 +10,9 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final saves = await Saves.load(speaker: PhoneSpeaker());
-  runApp(AnimalFusionApp(music: saves.music, home: TitleScreen(saves: saves)));
+  final warning = await prepareSaves();
+  final saves = await Saves.load(speaker: newSpeaker());
+  runApp(AnimalFusionApp(music: saves.music, home: TitleScreen(saves: saves, warning: warning)));
 }
 
 /// The frame around every screen. The music rests while the app is hidden.
@@ -45,6 +49,8 @@ class _AnimalFusionAppState extends State<AnimalFusionApp> {
         title: 'รวมร่างสัตว์โลก',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        // A mouse drags pages and lists just like a finger.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet()),
         home: widget.home,
       );
 }

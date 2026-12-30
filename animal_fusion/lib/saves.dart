@@ -51,17 +51,18 @@ class Saves {
     return Saves._(prefs, await FusionBook.load(), Music(prefs, speaker));
   }
 
-  static const _key = 'saves';
-
   final SharedPreferences _prefs;
   final FusionBook book;
   final Music music;
 
-  List<int> get _ids =>
-      _prefs.getStringList(_key)?.map(int.parse).toList() ??
-      [if (const ['zoo', 'caught', 'hybrids'].any(_prefs.containsKey)) SaveFile._oldest];
+  static final _zoo = RegExp(r'^(\d+)/zoo$');
 
-  set _ids(List<int> ids) => _prefs.setStringList(_key, [for (final id in ids) '$id']);
+  /// A game is there as long as its zoo is.
+  Iterable<int> get _ids => [
+        if (const ['zoo', 'caught', 'hybrids'].any(_prefs.containsKey)) SaveFile._oldest,
+        for (final key in _prefs.getKeys())
+          if (_zoo.firstMatch(key) case final match?) int.parse(match[1]!),
+      ];
 
   /// The one played last comes first.
   List<SaveFile> get files {
@@ -89,14 +90,10 @@ class Saves {
 
   /// Begins a new game next to the others.
   GameState create(String name) {
-    final ids = _ids, file = SaveFile(_prefs, ids.fold(0, (a, b) => a > b ? a : b) + 1);
-    _ids = [...ids, file.id];
-    file.name = name;
-    return open(file)..save();
+    // The time keeps games apart that were begun on different devices.
+    final id = _ids.fold(DateTime.now().millisecondsSinceEpoch, (a, b) => b < a ? a : b + 1);
+    return open(SaveFile(_prefs, id)..name = name)..save();
   }
 
-  void delete(SaveFile file) {
-    _ids = _ids..remove(file.id);
-    file._erase();
-  }
+  void delete(SaveFile file) => file._erase();
 }

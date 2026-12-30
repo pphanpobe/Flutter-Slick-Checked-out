@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../creature.dart';
 import '../creature_view.dart';
 import '../game_state.dart';
+import '../host/host.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -35,7 +36,7 @@ class _LabScreenState extends State<LabScreen> with SingleTickerProviderStateMix
 
   Future<void> _fuse() async {
     final result = widget.state.book.fuse(_a, _b)!;
-    await precacheImage(AssetImage(result.asset), context);
+    await precacheImage(paintingOf(result), context);
     if (!mounted) return;
     setState(() => _result = result);
     try {

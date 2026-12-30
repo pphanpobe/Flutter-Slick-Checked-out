@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The background songs. `tool/music.py` composes them.
@@ -21,29 +20,6 @@ abstract interface class Speaker {
   Future<void> play(Song song);
   Future<void> pause();
   Future<void> setVolume(double volume);
-}
-
-class PhoneSpeaker implements Speaker {
-  late final _player = AudioPlayer();
-  Song? _loaded;
-
-  @override
-  Future<void> play(Song song) async {
-    if (_loaded != song) {
-      _loaded = null;
-      await _player.setAsset(song.asset);
-      await _player.setLoopMode(LoopMode.one);
-      _loaded = song;
-    }
-    // Completes only when the song stops.
-    unawaited(_player.play());
-  }
-
-  @override
-  Future<void> pause() => _player.pause();
-
-  @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
 }
 
 /// Chooses the song for what the player is doing and fades between them.

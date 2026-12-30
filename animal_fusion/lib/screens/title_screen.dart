@@ -21,9 +21,12 @@ import 'saves_screen.dart';
 
 /// What the game opens with: the gate of the zoo, and which game to play.
 class TitleScreen extends StatefulWidget {
-  const TitleScreen({super.key, required this.saves});
+  const TitleScreen({super.key, required this.saves, this.warning});
 
   final Saves saves;
+
+  /// What the player has to know before starting.
+  final String? warning;
 
   @override
   State<TitleScreen> createState() => _TitleScreenState();
@@ -135,6 +138,8 @@ class _TitleScreenState extends State<TitleScreen> with SingleTickerProviderStat
           OutlinedButton(onPressed: _begin, child: const _Choice(PixIcon.plus, 'เริ่มเกมใหม่')),
           OutlinedButton(onPressed: _choose, child: _Choice(PixIcon.disk, 'เกมที่เซฟไว้ (${_games.length})')),
         ],
+        if (widget.warning case final warning?)
+          PixelBox(child: Text(warning, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium)),
       ],
     );
   }

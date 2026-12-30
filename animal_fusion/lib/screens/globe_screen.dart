@@ -1,8 +1,8 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../creature.dart';
@@ -10,6 +10,7 @@ import '../game_state.dart';
 import '../globe/globe.dart';
 import '../globe/places.dart';
 import '../globe/signs.dart';
+import '../host/host.dart';
 import '../species.dart';
 import '../theme.dart';
 import '../zoo/icons.dart';
@@ -73,9 +74,7 @@ class GlobeScreenState extends State<GlobeScreen> with SingleTickerProviderState
   }
 
   Future<void> _loadMap() async {
-    Future<Uint8List> read(String name) async =>
-        Uint8List.sublistView(await rootBundle.load('assets/world/$name.rle'));
-    _world = WorldMap(await read('land'), await read('terrain'));
+    _world = WorldMap(await readMap('land'), await readMap('terrain'));
     if (mounted) _resize();
   }
 
@@ -233,42 +232,47 @@ class GlobeScreenState extends State<GlobeScreen> with SingleTickerProviderState
           Positioned.fill(
             child: Semantics(
               label: 'ลูกโลก ลากเพื่อหมุน ถ่างนิ้วเพื่อซูม',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: _dragStart,
-                onScaleUpdate: _drag,
-                onScaleEnd: _dragEnd,
-                onTapUp: _tapGround,
-                child: ColoredBox(
-                  color: const Color(0xFF241F4D),
-                  child: MediaQuery.withNoTextScaling(
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          child: RawImage(
-                              image: _image,
-                              width: _image == null ? 0 : _image!.width * _scale,
-                              height: _image == null ? 0 : _image!.height * _scale,
-                              fit: BoxFit.fill,
-                              filterQuality: FilterQuality.none),
-                        ),
-                        for (final s in layout.signs)
-                          Positioned.fromRect(
-                            key: ValueKey(s.place),
-                            // A dot is too small for a finger.
-                            rect: s.style == SignStyle.dot ? s.rect.inflate(11) : s.rect,
-                            child: _Sign(s.place, s.style, widget.state, _count(s.place), () => _go(s.place.view)),
-                          ),
-                        for (final a in layout.animals)
+              child: Listener(
+                onPointerSignal: (e) {
+                  if (e is PointerScrollEvent) _zoom(exp(-e.scrollDelta.dy / 300));
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onScaleStart: _dragStart,
+                  onScaleUpdate: _drag,
+                  onScaleEnd: _dragEnd,
+                  onTapUp: _tapGround,
+                  child: ColoredBox(
+                    color: const Color(0xFF241F4D),
+                    child: MediaQuery.withNoTextScaling(
+                      child: Stack(
+                        children: [
                           Positioned(
-                            key: ValueKey(a.species.id),
-                            left: a.foot.dx - spriteWidth,
-                            top: a.foot.dy - 2 * spriteHeight + 4,
-                            child: _Animal(a.species, widget.state.hasCaught(a.species), _beat, () => _meet(a.species)),
+                            left: 0,
+                            top: 0,
+                            child: RawImage(
+                                image: _image,
+                                width: _image == null ? 0 : _image!.width * _scale,
+                                height: _image == null ? 0 : _image!.height * _scale,
+                                fit: BoxFit.fill,
+                                filterQuality: FilterQuality.none),
                           ),
-                      ],
+                          for (final s in layout.signs)
+                            Positioned.fromRect(
+                              key: ValueKey(s.place),
+                              // A dot is too small for a finger.
+                              rect: s.style == SignStyle.dot ? s.rect.inflate(11) : s.rect,
+                              child: _Sign(s.place, s.style, widget.state, _count(s.place), () => _go(s.place.view)),
+                            ),
+                          for (final a in layout.animals)
+                            Positioned(
+                              key: ValueKey(a.species.id),
+                              left: a.foot.dx - spriteWidth,
+                              top: a.foot.dy - 2 * spriteHeight + 4,
+                              child: _Animal(a.species, widget.state.hasCaught(a.species), _beat, () => _meet(a.species)),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

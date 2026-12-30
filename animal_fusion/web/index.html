@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รวมร่างสัตว์โลก</title>
+<meta name="claude:search" content="A Thai pixel-art zoo game. The player catches 120 real animals on a spinning globe, fuses any two into a new hybrid animal, and keeps them in a zoo with visitors, shops and staff. It has a title menu with continue, new game and saved games. Also known as an animal fusion, monster-collecting and zoo tycoon game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#8fce6a;color:#35264a;touch-action:none}
+#start{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px;background:linear-gradient(#6fc3f2 0 24%,#a8def8 24% 48%,#e6f7f5 48% 58%,#8fce6a 58%);font:700 17px/1.6 "Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif;text-align:center}
+#start h1{margin:0;padding:8px 24px;font-size:32px;line-height:1.5;background:#ffc83d;border:4px solid #35264a;box-shadow:inset 0 4px #ffe9a0,inset 0 -4px #e09a1e}
+#bar{width:min(260px,70vw);height:22px;background:#ecd9b4;border:4px solid #35264a}
+#bar i{display:block;width:4%;height:100%;background:#ffc83d}
+#note{margin:0;padding:4px 14px;background:#fff6df;border:4px solid #35264a}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>รวมร่างสัตว์โลก</h1>
+  <div id="bar"><i></i></div>
+  <p id="note" role="status">กำลังเปิดสวน</p>
+</div>
+<script src="saves.js"></script>
+<script src="flutter_bootstrap.js"></script>
+</body>
+</html>
